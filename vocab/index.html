@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مفردات الوحدات 4 إلى 6</title>
+<meta name="claude:search" content="An interactive vocabulary trainer for Vocabulary Workshop Achieve Level A, Units 4 to 6, in Arabic and English. Learners flip word cards with pictures and recorded English audio, then take a multiple-choice quiz on meanings, missing words and listening. It looks like a stack of bright study flashcards on a blue band, similar to a flashcard or quiz app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lexend:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: study
+   IDEA a stack of printed study flashcards, one big card at a time
+   PICTURE the live flashcard (or quiz card) large under the title
+   COLOUR cobalt band, white cards, lemon accent, green/red for answers
+   TYPE Lexend for English words + IBM Plex Sans Arabic for text
+   LAYOUT title + filters in the blue band, mode tabs, then the card centred; phone: same order stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF2FF,#0E1330);--band:light-dark(#2346D8,#1A2C8F);--bandink:#fff;
+--card:light-dark(#FFFFFF,#171E45);--ink:light-dark(#121735,#EEF1FF);--muted:light-dark(#545C80,#A9B0D6);
+--line:light-dark(#D9DEF2,#2A3366);--soft:light-dark(#F4F6FE,#1E2755);--accent:#FFD43B;
+--ok:light-dark(#0E8A45,#3DD68C);--okbg:light-dark(#E3F7EC,#123A28);--bad:light-dark(#D3343B,#FF7B80);--badbg:light-dark(#FDE8E9,#43171B);
+--blue:light-dark(#2346D8,#8FA6FF)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:Lexend,system-ui,sans-serif;direction:ltr;unicode-bidi:isolate}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--band);color:var(--bandink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:22px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.01em;font-weight:700}
+.sub{margin:6px 0 0;opacity:.85}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.chip{font:inherit;font-size:15px;font-weight:500;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:#fff;color:#1A2C8F;border-color:#fff;font-weight:700}
+.sep{width:1px;height:24px;background:rgba(255,255,255,.35);margin-inline:4px}
+nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:18px auto 0;max-width:860px}
+.tab{font:inherit;font-weight:700;border:0;background:transparent;color:var(--muted);padding:10px 6px;border-radius:10px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--blue);color:#fff}
+main{padding-block:18px 48px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:15px;margin-bottom:10px}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .3s}
+/* flashcard */
+.stage{perspective:1400px}
+.fc{position:relative;min-height:440px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s}
+.fc.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.back{transform:rotateY(180deg)}
+.tag{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px}
+.tag b{color:var(--blue)}
+.front .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.pic{font-size:88px;line-height:1}
+.word{font-size:clamp(40px,8vw,64px);font-weight:700;line-height:1.05;margin:6px 0 0}
+.pos{font-size:15px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
+.hint{color:var(--muted);font-size:14px;text-align:center}
+.back h3{margin:6px 0 2px;font-size:26px;line-height:1.3}
+.back .w2{font-size:22px;font-weight:700;margin:0}
+.def{margin:4px 0 0;color:var(--muted)}
+.ex{margin-top:auto;background:var(--soft);border-radius:14px;padding:14px 16px}
+.ex p{margin:0}.ex .s{font-size:18px}.ex .t{color:var(--muted);margin-top:4px}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#121735;display:grid;place-items:center;cursor:pointer;flex:none}
+.play svg{width:22px;height:22px;fill:currentColor}
+.play.on{background:var(--blue);color:#fff}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.btn{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 18px;cursor:pointer;min-height:46px}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.good{border-color:var(--ok);color:var(--ok)}
+.btn.redo{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.known{color:var(--ok);font-weight:700}
+/* quiz */
+.qc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
+.qkind{color:var(--muted);font-size:15px;margin:0}
+.qbody{margin:10px 0 18px;text-align:center}
+.qbody .big{font-size:clamp(34px,7vw,52px);font-weight:700;line-height:1.1}
+.qbody .arbig{font-size:clamp(24px,4.6vw,32px);font-weight:700;line-height:1.4}
+.qbody .sent{font-size:clamp(19px,3.6vw,24px);line-height:1.5}
+.blank{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--blue)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{font:inherit;font-size:17px;text-align:start;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;min-height:56px}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}
+.opt.wrong{background:var(--badbg);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--soft)}
+.fb b.ok{color:var(--ok)}.fb b.no{color:var(--bad)}
+.fb p{margin:4px 0 0}
+.score{text-align:center;padding:8px 0}
+.score .n{font-size:72px;font-weight:700;line-height:1;color:var(--blue)}
+.miss{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.miss li{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px}
+.miss .play{width:40px;height:40px}
+/* list */
+.grp{margin-top:18px}
+.grp h2{font-size:18px;margin:0 0 8px;color:var(--blue)}
+.li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.li .e{font-size:28px;grid-row:span 2;text-align:center}
+.li .wd{font-size:19px;font-weight:700}
+.li .mn{color:var(--muted);font-size:15px;grid-column:2}
+.li .play{grid-row:span 2;width:44px;height:44px}
+.li .ok{color:var(--ok);font-size:13px;margin-inline-start:8px}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.fc{min-height:480px}.pic{font-size:72px}.face{padding:18px}}
+@media(prefers-reduced-motion:reduce){.fc{transition:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+
+<header class="pad"><div class="wrap">
+  <h1>مفردات الوحدات 4 إلى 6</h1>
+  <p class="sub">ذاكر بالبطاقات ثم اختبر نفسك. <span class="en">Vocabulary Workshop Achieve, Level A</span></p>
+  <div class="filters" id="filters">
+    <button class="chip" data-u="4" aria-pressed="true">الوحدة 4</button>
+    <button class="chip" data-u="5" aria-pressed="true">الوحدة 5</button>
+    <button class="chip" data-u="6" aria-pressed="true">الوحدة 6</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" data-s="all" aria-pressed="true">كل المجموعات</button>
+    <button class="chip en" data-s="A" aria-pressed="false">Set A</button>
+    <button class="chip en" data-s="B" aria-pressed="false">Set B</button>
+  </div>
+</div></header>
+
+<div class="pad">
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-m="cards" aria-selected="true">البطاقات</button>
+    <button class="tab" role="tab" data-m="quiz" aria-selected="false">اختبر نفسك</button>
+    <button class="tab" role="tab" data-m="list" aria-selected="false">قائمة الكلمات</button>
+  </nav>
+</div>
+
+<main class="pad"><div class="wrap" id="view"></div></main>
+
+<script>
+{
+const W = [{"u": 4, "s": "A", "k": "acquit", "pos": "verb", "ar": "يُبرّئ، أي يُعلن أن المتّهم غير مذنب", "def_": "to find not guilty; to conduct oneself", "ex": "The judge acquitted the man.", "exar": "برّأ القاضي الرجل.", "pic": "⚖️"}, {"u": 4, "s": "A", "k": "discredit", "pos": "verb / noun", "ar": "يُشكّك في مصداقية شخص أو فكرة، أو فقدان الثقة", "def_": "to cause to doubt; to damage the reputation of", "ex": "New facts discredited the old story.", "exar": "أفقدت الحقائق الجديدة القصة القديمة مصداقيتها.", "pic": "📉"}, {"u": 4, "s": "A", "k": "generate", "pos": "verb", "ar": "يُنتج، يُولّد", "def_": "to produce, cause to be", "ex": "The dam generates electricity.", "exar": "يولّد السدّ الكهرباء.", "pic": "⚡"}, {"u": 4, "s": "A", "k": "ingratitude", "pos": "noun", "ar": "نكران الجميل، وعدم الشكر", "def_": "a lack of thankfulness", "ex": "His ingratitude upset his mother.", "exar": "أحزن نكرانه للجميل والدته.", "pic": "🎁"}, {"u": 4, "s": "A", "k": "ovation", "pos": "noun", "ar": "تصفيق حارّ وترحيب كبير", "def_": "an enthusiastic welcome; a burst of loud applause", "ex": "The singer received a standing ovation.", "exar": "حظي المغنّي بتصفيق حارّ وقوفًا.", "pic": "👏"}, {"u": 4, "s": "A", "k": "plight", "pos": "noun", "ar": "محنة، أي وضع صعب أو خطير", "def_": "a sad or difficult situation", "ex": "We helped families in a terrible plight.", "exar": "ساعدنا أسرًا في محنة شديدة.", "pic": "🆘"}, {"u": 4, "s": "A", "k": "reverie", "pos": "noun", "ar": "أحلام اليقظة، وشرود الذهن", "def_": "a daydream; being lost in thought", "ex": "The bell broke my reverie.", "exar": "قطع الجرس شرود ذهني.", "pic": "💭"}, {"u": 4, "s": "A", "k": "scan", "pos": "verb / noun", "ar": "يتفحّص بدقّة، أو يقرأ بسرعة، أو فحص", "def_": "to look at closely; to glance at quickly; an examination", "ex": "I scanned the page for my name.", "exar": "تصفّحت الصفحة بسرعة بحثًا عن اسمي.", "pic": "🔍"}, {"u": 4, "s": "A", "k": "strife", "pos": "noun", "ar": "نزاع، أو خلاف حادّ", "def_": "a bitter disagreement; a struggle", "ex": "The war caused years of strife.", "exar": "سبّبت الحرب سنوات من النزاع.", "pic": "⚔️"}, {"u": 4, "s": "A", "k": "topple", "pos": "verb", "ar": "يسقط أو يُسقط، يقلب", "def_": "to fall forward; to overthrow", "ex": "The strong wind toppled the tree.", "exar": "أسقطت الرياح القوية الشجرة.", "pic": "🌳"}, {"u": 4, "s": "B", "k": "deem", "pos": "verb", "ar": "يعتبر، أو يظنّ", "def_": "to think, believe; to have an opinion", "ex": "The teacher deemed the test too hard.", "exar": "رأى المعلّم أن الاختبار صعب جدًا.", "pic": "🤔"}, {"u": 4, "s": "B", "k": "devastate", "pos": "verb", "ar": "يُدمّر تمامًا، أو يُحزن بشدّة", "def_": "to destroy completely; to overwhelm", "ex": "The flood devastated the town.", "exar": "دمّر الفيضان البلدة.", "pic": "🏚️"}, {"u": 4, "s": "B", "k": "elusive", "pos": "adjective", "ar": "مراوغ، يصعب الإمساك به أو فهمه", "def_": "hard to catch or understand", "ex": "The answer was elusive.", "exar": "كان الجواب صعب المنال.", "pic": "🦊"}, {"u": 4, "s": "B", "k": "idolize", "pos": "verb", "ar": "يُعجب بشخص إعجابًا شديدًا", "def_": "to love or admire very much", "ex": "Many children idolize athletes.", "exar": "يُعجب كثير من الأطفال بالرياضيين إعجابًا شديدًا.", "pic": "⭐"}, {"u": 4, "s": "B", "k": "keepsake", "pos": "noun", "ar": "تذكار، شيء يُحتفظ به للذكرى", "def_": "something kept in memory of a person or event", "ex": "This ring is a keepsake from my grandmother.", "exar": "هذا الخاتم تذكار من جدّتي.", "pic": "💍"}, {"u": 4, "s": "B", "k": "mortal", "pos": "adjective / noun", "ar": "فانٍ، أو مميت، أو إنسان", "def_": "certain to die; causing death; a human being", "ex": "All humans are mortal.", "exar": "كل البشر فانون.", "pic": "⏳"}, {"u": 4, "s": "B", "k": "petty", "pos": "adjective", "ar": "تافه، قليل الأهمية، أو ضيّق الأفق", "def_": "small, unimportant; narrow-minded", "ex": "Let us not argue over petty things.", "exar": "لا نتجادل في أمور تافهة.", "pic": "🤏"}, {"u": 4, "s": "B", "k": "repent", "pos": "verb", "ar": "يندم ويتوب", "def_": "to feel sorry for what one has done", "ex": "He repented his harsh words.", "exar": "ندم على كلماته القاسية.", "pic": "🙏"}, {"u": 4, "s": "B", "k": "revocation", "pos": "noun", "ar": "سحب، أو إلغاء لقرار", "def_": "the act of withdrawing or canceling", "ex": "The revocation of his license surprised him.", "exar": "فاجأه سحب رخصته.", "pic": "🪪"}, {"u": 4, "s": "B", "k": "strand", "pos": "verb / noun", "ar": "يترك شخصًا عالقًا، أو خيط، أو شاطئ", "def_": "to leave helpless; a thread or string; a shore", "ex": "The storm stranded the travelers.", "exar": "تركت العاصفة المسافرين عالقين.", "pic": "🏝️"}, {"u": 5, "s": "A", "k": "bluster", "pos": "verb / noun", "ar": "يتباهى بصوت عالٍ، أو يهبّ بعنف، أو تهديد صاخب", "def_": "to talk or act noisily; to blow in loud gusts; boastful threats", "ex": "The bully blustered, but nobody listened.", "exar": "تبجّح المتنمّر بصوت عالٍ، لكن لم يستمع إليه أحد.", "pic": "🌬️"}, {"u": 5, "s": "A", "k": "commentary", "pos": "noun", "ar": "تعليق، أو شرح وتوضيح", "def_": "a series of comments or explanations", "ex": "The coach gave a commentary on the game.", "exar": "قدّم المدرّب تعليقًا على المباراة.", "pic": "🎙️"}, {"u": 5, "s": "A", "k": "eerie", "pos": "adjective", "ar": "مخيف وغريب، يثير الخوف", "def_": "strange in a frightening way", "ex": "We heard an eerie sound at night.", "exar": "سمعنا صوتًا غريبًا مخيفًا في الليل.", "pic": "👻"}, {"u": 5, "s": "A", "k": "fidelity", "pos": "noun", "ar": "الوفاء والإخلاص، أو الدقّة", "def_": "faithfulness to duty; accuracy", "ex": "The dog showed great fidelity to its owner.", "exar": "أظهر الكلب وفاءً كبيرًا لصاحبه.", "pic": "🐕"}, {"u": 5, "s": "A", "k": "headstrong", "pos": "adjective", "ar": "عنيد، يُصرّ على رأيه", "def_": "stubborn; hard to control", "ex": "The headstrong boy would not listen.", "exar": "لم يستمع الولد العنيد إلى أحد.", "pic": "🐐"}, {"u": 5, "s": "A", "k": "pacify", "pos": "verb", "ar": "يُهدّئ، ويُعيد السلام", "def_": "to calm; to bring peace to", "ex": "The mother pacified the crying baby.", "exar": "هدّأت الأمّ الطفل الباكي.", "pic": "🍼"}, {"u": 5, "s": "A", "k": "ravenous", "pos": "adjective", "ar": "جائع جدًا، شَرِه", "def_": "very hungry; greedy", "ex": "After the game, I was ravenous.", "exar": "بعد المباراة كنت جائعًا جدًا.", "pic": "🍔"}, {"u": 5, "s": "A", "k": "refute", "pos": "verb", "ar": "يُفنّد، أي يُثبت أن الكلام خطأ", "def_": "to prove to be false", "ex": "She refuted his claim with facts.", "exar": "فنّدت ادّعاءه بالحقائق.", "pic": "❌"}, {"u": 5, "s": "A", "k": "remorse", "pos": "noun", "ar": "ندم شديد", "def_": "deep regret for having done something wrong", "ex": "He felt remorse for lying.", "exar": "شعر بندم شديد لأنه كذب.", "pic": "😔"}, {"u": 5, "s": "A", "k": "synopsis", "pos": "noun", "ar": "ملخّص قصير", "def_": "a short summary", "ex": "Read the synopsis before the book.", "exar": "اقرأ الملخّص قبل الكتاب.", "pic": "📝"}, {"u": 5, "s": "B", "k": "acute", "pos": "adjective", "ar": "حادّ، شديد، أو ذكي سريع الفهم", "def_": "sharp; severe; keen, quick", "ex": "Dogs have an acute sense of smell.", "exar": "لدى الكلاب حاسّة شمّ حادّة.", "pic": "📌"}, {"u": 5, "s": "B", "k": "bungle", "pos": "verb / noun", "ar": "يُفسد العمل بسبب سوء التصرّف، أو خطأ فادح", "def_": "to act or work clumsily; a clumsy job", "ex": "He bungled the job.", "exar": "أفسد العمل بسبب سوء تصرّفه.", "pic": "🤦"}, {"u": 5, "s": "B", "k": "duration", "pos": "noun", "ar": "المدّة، الفترة الزمنية", "def_": "the length of time something lasts", "ex": "Stay seated for the duration of the flight.", "exar": "ابقَ جالسًا طوال مدّة الرحلة.", "pic": "⏱️"}, {"u": 5, "s": "B", "k": "facet", "pos": "noun", "ar": "جانب من جوانب الشيء، أو وجه الجوهرة", "def_": "one side of a many-sided object; an aspect", "ex": "We studied every facet of the problem.", "exar": "درسنا كل جوانب المشكلة.", "pic": "💎"}, {"u": 5, "s": "B", "k": "fray", "pos": "noun / verb", "ar": "شجار، أو يهترئ القماش", "def_": "a fight; to wear away, unravel", "ex": "The edges of my jeans began to fray.", "exar": "بدأت أطراف بنطالي تهترئ.", "pic": "🧵"}, {"u": 5, "s": "B", "k": "inhabitant", "pos": "noun", "ar": "ساكن، أي من يعيش في مكان", "def_": "a person or animal that lives in a place", "ex": "The town has ten thousand inhabitants.", "exar": "يسكن البلدة عشرة آلاف نسمة.", "pic": "🏘️"}, {"u": 5, "s": "B", "k": "numb", "pos": "adjective / verb", "ar": "مُخدَّر، فاقد الإحساس، أو يُخدّر", "def_": "without feeling; to make numb", "ex": "My fingers were numb from the cold.", "exar": "كانت أصابعي مخدّرة من البرد.", "pic": "🥶"}, {"u": 5, "s": "B", "k": "setback", "pos": "noun", "ar": "انتكاسة، أو عائق يؤخّر التقدّم", "def_": "a defeat or reverse; something that slows progress", "ex": "The injury was a setback for the team.", "exar": "كانت الإصابة انتكاسة للفريق.", "pic": "🚧"}, {"u": 5, "s": "B", "k": "smug", "pos": "adjective", "ar": "مغرور، راضٍ عن نفسه بزيادة", "def_": "too pleased with oneself", "ex": "He gave a smug smile after winning.", "exar": "ابتسم ابتسامة غرور بعد الفوز.", "pic": "😏"}, {"u": 5, "s": "B", "k": "tarry", "pos": "verb", "ar": "يتأخّر، يتمهّل ويتباطأ", "def_": "to delay, linger", "ex": "Do not tarry on your way home.", "exar": "لا تتأخّر في طريقك إلى البيت.", "pic": "🐢"}, {"u": 6, "s": "A", "k": "amiable", "pos": "adjective", "ar": "ودود، لطيف المعشر", "def_": "good-natured, friendly", "ex": "Our new neighbor is very amiable.", "exar": "جارنا الجديد ودود جدًا.", "pic": "😊"}, {"u": 6, "s": "A", "k": "befuddle", "pos": "verb", "ar": "يُربك، يُحيّر", "def_": "to confuse, make stupid", "ex": "The hard question befuddled the students.", "exar": "حيّر السؤال الصعب الطلاب.", "pic": "😵‍💫"}, {"u": 6, "s": "A", "k": "clarity", "pos": "noun", "ar": "الوضوح", "def_": "clearness", "ex": "She explained the lesson with great clarity.", "exar": "شرحت الدرس بوضوح كبير.", "pic": "🔎"}, {"u": 6, "s": "A", "k": "conserve", "pos": "verb / noun", "ar": "يحافظ على الشيء ولا يهدره، أو مربّى", "def_": "to protect from loss or harm; to use carefully; a fruit jam", "ex": "We should conserve water.", "exar": "يجب أن نحافظ على الماء.", "pic": "💧"}, {"u": 6, "s": "A", "k": "gory", "pos": "adjective", "ar": "دموي، مليء بالدماء والعنف", "def_": "bloody; marked by violence", "ex": "I do not like gory movies.", "exar": "لا أحبّ الأفلام الدموية.", "pic": "🩸"}, {"u": 6, "s": "A", "k": "induce", "pos": "verb", "ar": "يُقنع، أو يُسبّب", "def_": "to persuade; to bring on, cause", "ex": "Nothing could induce him to quit.", "exar": "لم يستطع شيء أن يُقنعه بالانسحاب.", "pic": "👉"}, {"u": 6, "s": "A", "k": "leeway", "pos": "noun", "ar": "هامش من الحرية، أو مساحة إضافية", "def_": "extra space or time; freedom of action", "ex": "The teacher gave us some leeway on the deadline.", "exar": "منحنا المعلّم مهلة إضافية لموعد التسليم.", "pic": "↔️"}, {"u": 6, "s": "A", "k": "limber", "pos": "adjective / verb", "ar": "مرن، أو يُليّن عضلاته", "def_": "bending easily; to make flexible", "ex": "Dancers must stay limber.", "exar": "يجب أن يبقى الراقصون مرنين.", "pic": "🤸"}, {"u": 6, "s": "A", "k": "oracle", "pos": "noun", "ar": "حكيم أو عرّاف يُستشار", "def_": "a wise person; a person who foretells the future", "ex": "The wise old woman was the village oracle.", "exar": "كانت المرأة العجوز الحكيمة مرجع القرية في النصيحة.", "pic": "🔮"}, {"u": 6, "s": "A", "k": "vagabond", "pos": "noun / adjective", "ar": "متشرّد، متنقّل بلا مأوى", "def_": "an idle wanderer; moving from place to place", "ex": "The vagabond walked from town to town.", "exar": "تنقّل المتشرّد من بلدة إلى أخرى.", "pic": "🎒"}, {"u": 6, "s": "B", "k": "agenda", "pos": "noun", "ar": "جدول أعمال", "def_": "a list of things to be done or discussed", "ex": "The first item on the agenda is the budget.", "exar": "البند الأول في جدول الأعمال هو الميزانية.", "pic": "📋"}, {"u": 6, "s": "B", "k": "blighted", "pos": "adjective", "ar": "مُدمَّر، متضرّر، أو ذابل", "def_": "damaged; spoiled; decayed", "ex": "The storm left the fields blighted.", "exar": "تركت العاصفة الحقول متضرّرة.", "pic": "🥀"}, {"u": 6, "s": "B", "k": "boisterous", "pos": "adjective", "ar": "صاخب، كثير الضجيج والحركة", "def_": "noisy and lively", "ex": "The boisterous crowd cheered loudly.", "exar": "هتف الجمهور الصاخب بصوت عالٍ.", "pic": "📢"}, {"u": 6, "s": "B", "k": "compliant", "pos": "adjective", "ar": "مطيع، مستجيب للأوامر", "def_": "willing to do what is asked", "ex": "The compliant student followed every rule.", "exar": "اتّبع الطالب المطيع كل القواعد.", "pic": "🙋"}, {"u": 6, "s": "B", "k": "debut", "pos": "noun / verb", "ar": "الظهور الأول، أو يظهر لأول مرة", "def_": "a first public appearance; to make a first appearance", "ex": "The actor made his debut at age ten.", "exar": "ظهر الممثّل لأول مرة في سنّ العاشرة.", "pic": "🎬"}, {"u": 6, "s": "B", "k": "gross", "pos": "adjective / noun / verb", "ar": "مُقزّز، أو فادح، أو المبلغ الإجمالي", "def_": "disgusting; very obvious; total; to earn in total", "ex": "Leaving trash on the beach is gross.", "exar": "ترك القمامة على الشاطئ أمر مُقزّز.", "pic": "🤢"}, {"u": 6, "s": "B", "k": "maze", "pos": "noun", "ar": "متاهة", "def_": "a confusing network of paths", "ex": "We got lost in the maze.", "exar": "تهنا في المتاهة.", "pic": "🌀"}, {"u": 6, "s": "B", "k": "partisan", "pos": "noun / adjective", "ar": "مُنحاز، أو متعصّب لطرف", "def_": "a strong supporter of a side; favoring one side", "ex": "The judge must not be partisan.", "exar": "يجب ألّا يكون القاضي منحازًا.", "pic": "🚩"}, {"u": 6, "s": "B", "k": "reimburse", "pos": "verb", "ar": "يُعيد المال، يُعوّض", "def_": "to pay back", "ex": "The company will reimburse your travel costs.", "exar": "ستُعيد الشركة إليك تكاليف سفرك.", "pic": "💵"}, {"u": 6, "s": "B", "k": "vacate", "pos": "verb", "ar": "يُخلي المكان، يغادره", "def_": "to leave empty; to give up", "ex": "Please vacate the room by noon.", "exar": "يُرجى إخلاء الغرفة قبل الظهر.", "pic": "🚪"}];
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id = w => w.u + w.s + '_' + w.k;
+const src = (w, only) => 'audio/' + id(w) + (only ? '_w' : '') + '.mp3';
+let units = new Set([4,5,6]), setF = 'all', mode = 'cards', idx = 0, quiz = null;
+let known = new Set(); try{ known = new Set(JSON.parse(localStorage.getItem('known456') || '[]')); }catch(e){}
+const saveKnown = () => { try{ localStorage.setItem('known456', JSON.stringify([...known])); }catch(e){} };
+const pool = () => W.filter(w => units.has(w.u) && (setF === 'all' || w.s === setF));
+const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const view = document.getElementById('view');
+
+/* audio */
+const au = new Audio(); let auBtn = null;
+function stopAudio(){ au.pause(); if(auBtn){ auBtn.classList.remove('on'); auBtn.innerHTML = PLAY; auBtn = null; } }
+function playAudio(url, btn){
+  const same = btn && btn === auBtn && !au.paused; stopAudio(); if(same) return;
+  au.src = url; au.currentTime = 0;
+  if(btn){ auBtn = btn; btn.classList.add('on'); btn.innerHTML = STOP; }
+  const p = au.play(); if(p && p.catch) p.catch(() => stopAudio());
+}
+au.addEventListener('ended', stopAudio);
+function playBtn(url, label){ return `<button class="play" data-src="${esc(url)}" aria-label="${esc(label)}">${PLAY}</button>`; }
+view.addEventListener('click', e => { const b = e.target.closest('.play'); if(b){ e.stopPropagation(); playAudio(b.dataset.src, b); } });
+
+/* flashcards */
+function cards(){
+  const P = poolOrdered(); if(!P.length){ view.innerHTML = '<p class="hint">اختر وحدة واحدة على الأقل.</p>'; return; }
+  idx = Math.min(idx, P.length - 1); const w = P[idx]; const k = known.has(id(w));
+  const nKnown = P.filter(x => known.has(id(x))).length;
+  view.innerHTML = `
+  <div class="meta"><span>البطاقة ${idx + 1} من ${P.length}</span><span class="known">تعرفها: ${nKnown} من ${P.length}</span></div>
+  <div class="bar"><i style="width:${(idx + 1) / P.length * 100}%"></i></div>
+  <div class="stage"><div class="fc" id="fc" tabindex="0" aria-label="اضغط لقلب البطاقة">
+    <div class="face front">
+      <div class="tag"><span>الوحدة ${w.u} · <span class="en">Set ${w.s}</span></span>${k ? '<b>✓ تعرفها</b>' : ''}</div>
+      <div class="mid"><div class="pic" aria-hidden="true">${w.pic}</div>
+        <p class="word en">${esc(w.k)}</p><span class="pos en">${esc(w.pos)}</span>
+        ${playBtn(src(w), 'استمع إلى ' + w.k)}</div>
+      <p class="hint">اضغط على البطاقة لترى المعنى</p>
+    </div>
+    <div class="face back">
+      <div class="tag"><span class="en w2">${esc(w.k)}</span>${playBtn(src(w), 'استمع إلى ' + w.k)}</div>
+      <h3>${esc(w.ar)}</h3>
+      <p class="def en">${esc(w.def_)}</p>
+      <div class="ex"><p class="s en">${esc(w.ex)}</p><p class="t">${esc(w.exar)}</p></div>
+    </div>
+  </div></div>
+  <div class="row">
+    <button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>السابقة</button>
+    <button class="btn ${k ? 'redo' : 'good'}" id="mark">${k ? 'أعدها للمراجعة' : 'أعرفها ✓'}</button>
+    <button class="btn main" id="next" ${idx === P.length - 1 ? 'disabled' : ''}>التالية</button>
+  </div>
+  <div class="row"><button class="btn" id="shuf">رتّب البطاقات عشوائيًا</button></div>`;
+  const fc = document.getElementById('fc');
+  fc.onclick = () => fc.classList.toggle('flip');
+  fc.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fc.classList.toggle('flip'); } };
+  document.getElementById('prev').onclick = () => { stopAudio(); idx--; cards(); };
+  document.getElementById('next').onclick = () => { stopAudio(); idx++; cards(); };
+  document.getElementById('mark').onclick = () => { k ? known.delete(id(w)) : known.add(id(w)); saveKnown(); if(!k && idx < P.length - 1) idx++; cards(); };
+  document.getElementById('shuf').onclick = () => { order = shuffle(W); idx = 0; cards(); };
+}
+let order = W;
+const poolOrdered = () => order.filter(w => units.has(w.u) && (setF === 'all' || w.s === setF));
+
+/* quiz */
+const KINDS = {
+  meaning: 'ما معنى هذه الكلمة؟',
+  reverse: 'اختر الكلمة الإنجليزية لهذا المعنى',
+  blank: 'أكمل الجملة بالكلمة المناسبة (قد تتغيّر صيغتها)',
+  listen: 'استمع ثم اختر الكلمة التي سمعتها'
+};
+function blanked(w){ const stem = /[ey]$/.test(w.k) ? w.k.slice(0, -1) : w.k; return esc(w.ex).replace(new RegExp('\\b' + stem + '\\w*', 'i'), '<span class="blank"></span>'); }
+function newQuiz(){
+  const P = pool(); if(P.length < 4) return null;
+  const qs = shuffle(P).slice(0, Math.min(10, P.length)).map((w, i) => {
+    const kind = ['meaning', 'reverse', 'blank', 'listen'][i % 4];
+    const others = shuffle(P.filter(x => x !== w)).slice(0, 3);
+    return { w, kind, opts: shuffle([w, ...others]), pick: null };
+  });
+  return { qs: shuffle(qs), i: 0, right: 0 };
+}
+function quizView(){
+  if(!quiz) quiz = newQuiz();
+  if(!quiz){ view.innerHTML = '<p class="hint">اختر مجموعة فيها 4 كلمات على الأقل لبدء الاختبار.</p>'; return; }
+  if(quiz.i >= quiz.qs.length) return results();
+  const q = quiz.qs[quiz.i], w = q.w, done = q.pick !== null;
+  let body = '';
+  if(q.kind === 'meaning') body = `<div class="big en">${esc(w.k)}</div>`;
+  if(q.kind === 'reverse') body = `<div class="arbig">${esc(w.ar)}</div>`;
+  if(q.kind === 'blank') body = `<div class="sent en">${blanked(w)}</div>`;
+  if(q.kind === 'listen') body = `<div class="row" style="margin:0">${playBtn(src(w, true), 'استمع إلى الكلمة')}</div>`;
+  const label = o => q.kind === 'meaning' ? `<span>${esc(o.ar)}</span>` : `<span class="en">${esc(o.k)}</span>`;
+  const opts = q.opts.map((o, j) => {
+    const cls = done ? (o === w ? 'right' : (o === q.pick ? 'wrong' : '')) : '';
+    return `<button class="opt ${cls}" data-j="${j}" ${done ? 'disabled' : ''}>${label(o)}</button>`;
+  }).join('');
+  const good = q.pick === w;
+  view.innerHTML = `
+  <div class="meta"><span>السؤال ${quiz.i + 1} من ${quiz.qs.length}</span><span class="known">الصحيح: ${quiz.right}</span></div>
+  <div class="bar"><i style="width:${quiz.i / quiz.qs.length * 100}%"></i></div>
+  <div class="qc">
+    <p class="qkind">${KINDS[q.kind]}</p>
+    <div class="qbody">${body}</div>
+    <div class="opts">${opts}</div>
+    ${done ? `<div class="fb"><b class="${good ? 'ok' : 'no'}">${good ? 'إجابة صحيحة' : 'الإجابة الصحيحة:'}</b>
+      <p><span class="en"><b>${esc(w.k)}</b></span> — ${esc(w.ar)}</p><p class="en">${esc(w.ex)}</p></div>
+      <div class="row">${playBtn(src(w), 'استمع إلى ' + w.k)}<button class="btn main" id="qn">${quiz.i === quiz.qs.length - 1 ? 'النتيجة' : 'السؤال التالي'}</button></div>` : ''}
+  </div>`;
+  view.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    q.pick = q.opts[+b.dataset.j]; if(q.pick === w) quiz.right++; quizView();
+  });
+  const qn = document.getElementById('qn'); if(qn) qn.onclick = () => { stopAudio(); quiz.i++; quizView(); };
+}
+function results(){
+  const miss = quiz.qs.filter(q => q.pick !== q.w);
+  const n = quiz.qs.length, r = quiz.right;
+  const msg = r === n ? 'ممتاز! كل الإجابات صحيحة.' : r >= n * 0.7 ? 'أحسنت، راجع الكلمات التالية فقط.' : 'راجع هذه الكلمات بالبطاقات ثم أعد الاختبار.';
+  view.innerHTML = `<div class="qc score">
+    <div class="n">${r}<span style="font-size:32px;color:var(--muted)"> / ${n}</span></div>
+    <p>${msg}</p>
+    ${miss.length ? `<ul class="miss">${miss.map(q => `<li>${playBtn(src(q.w), 'استمع إلى ' + q.w.k)}<div><b class="en">${esc(q.w.k)}</b><br><span>${esc(q.w.ar)}</span></div></li>`).join('')}</ul>` : ''}
+    <div class="row"><button class="btn main" id="again">اختبار جديد</button></div></div>`;
+  document.getElementById('again').onclick = () => { quiz = newQuiz(); quizView(); };
+}
+
+/* list */
+function list(){
+  const P = pool(); let html = '';
+  [4,5,6].filter(u => units.has(u)).forEach(u => ['A','B'].filter(s => setF === 'all' || s === setF).forEach(s => {
+    const ws = P.filter(w => w.u === u && w.s === s);
+    html += `<section class="grp"><h2>الوحدة ${u} · <span class="en">Set ${s}</span></h2>` + ws.map(w => `
+      <div class="li"><div class="e" aria-hidden="true">${w.pic}</div>
+        <div class="wd"><span class="en">${esc(w.k)}</span>${known.has(id(w)) ? '<span class="ok">✓ تعرفها</span>' : ''}</div>
+        ${playBtn(src(w), 'استمع إلى ' + w.k)}
+        <div class="mn">${esc(w.ar)}</div></div>`).join('') + '</section>';
+  }));
+  view.innerHTML = html || '<p class="hint">اختر وحدة واحدة على الأقل.</p>';
+}
+
+function rerender(){ stopAudio(); if(mode === 'cards') cards(); else if(mode === 'quiz') quizView(); else list(); }
+
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  if(b.dataset.u){ const u = +b.dataset.u; if(units.has(u) && units.size > 1) units.delete(u); else units.add(u); b.setAttribute('aria-pressed', units.has(u)); }
+  if(b.dataset.s){ setF = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  idx = 0; quiz = null; rerender();
+});
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  mode = t.dataset.m; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  if(mode === 'quiz' && quiz && quiz.i >= quiz.qs.length) quiz = null; rerender();
+});
+document.addEventListener('keydown', e => {
+  if(mode !== 'cards' || e.target.closest('input')) return;
+  const n = document.getElementById(e.key === 'ArrowLeft' ? 'next' : e.key === 'ArrowRight' ? 'prev' : '');
+  if(n && !n.disabled) n.click();
+});
+rerender();
+}
+</script>
+
+</body>
+</html>
