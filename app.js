@@ -10,7 +10,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const app=$('#app'),ov=$('#ov'),md=$('#md');
 const configured=CFG.url&&!CFG.url.includes('YOUR-PROJECT')&&CFG.key&&!CFG.key.includes('YOUR-');
 const sb=configured?supabase.createClient(CFG.url,CFG.key):null;
-let fSup='',session=null,workers=[],settings={},loaded=false,tab='list',q='',fType='',fStat='';
+let isAdmin=false,fSup='',session=null,workers=[],settings={},loaded=false,tab='list',q='',fType='',fStat='';
 const S=()=>({project:'المناخ',owner:'شركة المياه الوطنية',contractor:'',consultant:'',pmc:'',warnDays:30,...settings});
 const BASE=location.origin+location.pathname;
 
@@ -62,7 +62,7 @@ function renderPassport(w,staff){
   const tbl=(rows,cols)=>rows.length?`<div class="certs">${rows.map(r=>`<div class="cert"><div class="cert-h"><b>${esc(r[cols[0][1]]||'—')}</b>${chip(st(r.expiry))}</div><dl>${cols.slice(1).filter(c=>r[c[1]]).map(c=>`<div><dt>${c[0]}</dt><dd${c[2]?' class="ltr"':''}>${c[2]?fmt(r[c[1]]):esc(r[c[1]])}</dd></div>`).join('')}</dl>${r.file?`<a class="btn sm certlink" href="${esc(fileUrl(r.file))}" target="_blank" rel="noopener">عرض الشهادة · View certificate</a>`:''}</div>`).join('')}</div>`:'<div class="empty">لا يوجد · None</div>';
   document.title=(w.name||'')+' · Safety Passport';
   app.innerHTML=`<div class="pp">
-  ${staff?`<div class="toolbar"><button class="btn sm" id="bk">→ لوحة التحكم</button><button class="btn sm pri" id="ed">تعديل البيانات</button><button class="btn sm" id="cd">كارت العامل</button><button class="btn sm" id="ct">شهادة التدريب PDF</button><button class="btn sm" id="cp">نسخ رابط الصفحة</button><a class="btn sm" href="${esc(link(w))}" target="_blank" rel="noopener">فتح كما يراها الاستشاري</a></div>`:''}
+  ${staff?`<div class="toolbar"><button class="btn sm" id="bk">→ لوحة التحكم</button><button class="btn sm pri" id="ed">${isAdmin?'تعديل البيانات · Edit':'إضافة بيانات · Add'}</button><button class="btn sm" id="cd">كارت العامل</button><button class="btn sm" id="ct">شهادة التدريب PDF</button><button class="btn sm" id="cp">نسخ رابط الصفحة</button><a class="btn sm" href="${esc(link(w))}" target="_blank" rel="noopener">فتح كما يراها الاستشاري</a></div>`:''}
   <section class="pp-top"><div class="pp-head"><b>SAFETY PASSPORT · جواز السلامة</b><span>${esc(s.project)}</span></div><div class="pp-proj">${[['Owner · المالك',s.owner,s.ownerLogo],['PMC · إدارة المشروع',s.pmc,s.pmcLogo],['Consultant · الاستشاري',s.consultant,s.consultantLogo],['Contractor · المقاول',s.contractor,s.contractorLogo]].filter(x=>x[1]||x[2]).map(([l,v,g])=>`<div class="pc">${lgImg(g)}<div><span>${l}</span><b>${esc(v||'')}</b></div></div>`).join('')}</div>
   <div class="pp-body">${avatar(w,'pp-ph')}
    <div><h2 class="ltr" style="text-align:start">${esc(w.name)}</h2><p class="ar">${esc(w.nameAr||'')}</p>
@@ -107,7 +107,7 @@ function loginPage(err=''){
 const SHIELD='<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 3 46 10v14c0 13-8.5 21.5-20 25C14.5 45.5 6 37 6 24V10z" fill="#ffc400"/><path d="m17 26 6 6 12-13" stroke="#1d2125" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 async function loadAll(){
-  const [w,s]=await Promise.all([sb.from('workers').select('*').order('code'),sb.from('settings').select('data').eq('id',1).maybeSingle()]);
+  const [w,s,a]=await Promise.all([sb.from('workers').select('*').order('code'),sb.from('settings').select('data').eq('id',1).maybeSingle(),sb.rpc('is_admin')]);isAdmin=!a.error&&a.data===true;
   if(w.error){toast('تعذر تحميل البيانات: '+w.error.message);return}
   workers=(w.data||[]).map(fromRow);settings=(s.data&&s.data.data)||{};loaded=true;route();
 }
@@ -124,7 +124,7 @@ function renderDash(){
   const certs=all.flatMap(items),exp=certs.filter(i=>st(i.expiry)==='bad').length,soon=certs.filter(i=>st(i.expiry)==='warn').length;const iqs=all.flatMap(iqItem),iqBad=iqs.filter(i=>st(i.expiry)==='bad').length,iqSoon=iqs.filter(i=>st(i.expiry)==='warn').length;
   const sub=[s.contractor&&('المقاول: '+s.contractor),s.consultant&&('الاستشاري: '+s.consultant),s.owner&&('المالك: '+s.owner)].filter(Boolean).join(' · ');
   app.innerHTML=`<header><div class="wrap"><div class="brand">${SHIELD}<div><h1>جواز السلامة · Safety Passport</h1><p>سجل دورات السلامة وشهادات TUV لكل عامل ومشغل · Safety training &amp; TUV certification register</p></div></div>
-  <div class="acts"><button class="btn pri" id="add">+ إضافة عامل · Add worker</button><button class="btn" id="imp">استيراد Excel</button><button class="btn" id="cards">طباعة الكروت · Print cards</button><button class="btn" id="csv">تصدير Excel · Export</button><button class="btn" id="set">الإعدادات · Settings</button><button class="btn" id="out">خروج</button></div></div></header>
+  <div class="acts"><button class="btn pri" id="add">+ إضافة عامل · Add worker</button><button class="btn" id="imp">استيراد Excel</button><button class="btn" id="cards">طباعة الكروت · Print cards</button><button class="btn" id="csv">تصدير Excel · Export</button>${isAdmin?'<button class="btn" id="set">الإعدادات · Settings</button>':''}<button class="btn" id="out">خروج</button></div></div></header>
   ${projStrip()}
   <main class="wrap">
   <div class="kpis">
@@ -139,7 +139,7 @@ function renderDash(){
   <div class="tabs" role="tablist"><button role="tab" data-tab="list" aria-selected="${tab==='list'}">العمال والمشغلون · Workers &amp; operators</button><button role="tab" data-tab="alerts" aria-selected="${tab==='alerts'}">تنبيهات الشهادات والإقامات · Alerts (${exp+soon+iqBad+iqSoon})</button></div>
   <div id="tabc"></div></main>`;
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderDash()});
-  $('#add').onclick=()=>openEditor(null);$('#cards').onclick=openCards;$('#csv').onclick=exportXlsx;$('#set').onclick=openSettings;$('#imp').onclick=openImport;$('#out').onclick=()=>sb.auth.signOut();
+  $('#add').onclick=()=>openEditor(null);$('#cards').onclick=openCards;$('#csv').onclick=exportXlsx;if($('#set'))$('#set').onclick=openSettings;$('#imp').onclick=openImport;$('#out').onclick=()=>sb.auth.signOut();
   tab==='list'?renderList():renderAlerts();
 }
 function renderList(){
@@ -188,7 +188,7 @@ function openEditor(w){
    <div style="grid-column:1/-1"><h3 style="margin:10px 0 8px;color:var(--ink)">دورات السلامة</h3><div class="rows" id="rc">${draft.courses.map(rowC).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" id="ac">+ إضافة دورة</button><button type="button" class="btn sm" id="ab">+ الدورات الأساسية (16)</button></div></div>
    <div style="grid-column:1/-1"><h3 style="margin:10px 0 8px;color:var(--ink)">شهادات TUV (للمشغلين)</h3><div class="rows" id="rt">${draft.tov.map(rowT).join('')}</div><button type="button" class="btn sm" id="at" style="margin-top:8px">+ إضافة شهادة TUV</button></div>
    <datalist id="dlc">${COURSES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dle">${EQUIP.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  </form>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="sv">حفظ</button><button class="btn" id="cn">إلغاء</button></div>${w?'<button class="btn del" id="dw">حذف العامل</button>':''}`);
+  </form>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="sv">حفظ</button><button class="btn" id="cn">إلغاء</button></div>${w&&isAdmin?'<button class="btn del" id="dw">حذف العامل</button>':''}`);
   const f=$('#ef');f.type.value=draft.type||'worker';
   $('#ac').onclick=()=>$('#rc').insertAdjacentHTML('beforeend',rowC());
   $('#ab').onclick=()=>{const have=new Set([...$('#rc').querySelectorAll('[data-f=title]')].map(i=>i.value.trim().toLowerCase()));const t=new Date(),iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;BASIC.filter(c=>!have.has(c.toLowerCase())).forEach(c=>$('#rc').insertAdjacentHTML('beforeend',rowC({title:c,cat:'Training List',provider:'HSE Dept.',issue:iso})));toast('تمت إضافة الدورات الأساسية. عدّل التواريخ إذا لزم.')};
@@ -197,7 +197,14 @@ function openEditor(w){
   f.addEventListener('change',async e=>{if(!e.target.classList.contains('cf'))return;const file=e.target.files[0];if(!file)return;const row=e.target.closest('.row'),lab=e.target.closest('label');const id=await uploadCert(file);if(id){row.querySelector('[data-f=file]').value=id;lab.firstChild.textContent='✓ مرفق'}});
   $('#phf').onchange=e=>uploadPhoto(e.target.files[0]).then(p=>{if(p){draft.photo=p;$('#phv').innerHTML=avatar(draft)}});
   $('#cn').onclick=closeModal;$('#sv').onclick=saveWorker;
-  if(w)$('#dw').onclick=()=>confirmDel(w);
+  if(w&&$('#dw'))$('#dw').onclick=()=>confirmDel(w);
+  if(w&&!isAdmin){// add-only: what is already filled cannot be changed or removed
+    $('#md-t')&&($('#md-t').textContent='إضافة بيانات · Add only');
+    f.querySelectorAll('input[name],select[name],textarea[name]').forEach(i=>{if(String(i.value||'').trim()){i.readOnly=true;if(i.tagName==='SELECT')i.disabled=true;i.title='مقفول · Locked'}});
+    f.querySelectorAll('#rc .row,#rt .row').forEach(r=>{r.dataset.locked='1';r.querySelector('.x')?.remove();r.querySelectorAll('[data-f]').forEach(i=>{if(String(i.value||'').trim()){i.readOnly=true;if(i.tagName==='SELECT')i.disabled=true}});if(r.querySelector('[data-f=file]')?.value)r.querySelector('.att')?.remove()});
+    if(draft.photo)$('#phf').closest('label').remove();
+    $('#ab').remove();
+  }
 }
 async function shrink(file){const bmp=await createImageBitmap(file);const k=Math.min(1,640/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
 async function uploadPhoto(file,quiet){
@@ -209,7 +216,7 @@ async function uploadCert(file){try{toast('جاري رفع الشهادة…');l
 const fileUrl=f=>!f?'':/^(https?:|site-logos\/)/.test(f)?f:sb.storage.from('photos').getPublicUrl(f).data.publicUrl;
 async function uploadLogo(file){try{const blob=file;const path='logos/'+crypto.randomUUID()+'.png';const c=await createImageBitmap(blob);const cv=document.createElement('canvas');cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);const png=await new Promise(r=>cv.toBlob(r,'image/png'));const {error}=await sb.storage.from('photos').upload(path,png,{contentType:'image/png'});if(error)throw error;return path}catch(e){toast('تعذر رفع اللوجو: '+(e&&e.message||''));return null}}
 async function saveWorker(){
-  const f=$('#ef'),d={...draft};['type','code','employeeNo','name','nameAr','job','iqama','iqamaExpiry','nationality','company','supervisor','sponsorship','blood','emergency','notes'].forEach(k=>d[k]=f[k].value.trim());
+  const f=$('#ef');f.querySelectorAll('select:disabled').forEach(x=>x.disabled=false);const d={...draft};['type','code','employeeNo','name','nameAr','job','iqama','iqamaExpiry','nationality','company','supervisor','sponsorship','blood','emergency','notes'].forEach(k=>d[k]=f[k].value.trim());
   const rows=k=>[...f.querySelectorAll(`.row[data-k="${k}"]`)].map(r=>{const o={};r.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>Object.values(o).some(Boolean));
   d.courses=rows('c');d.tov=rows('t');
   if(!d.name||!d.job||!d.iqama){toast('الاسم والوظيفة ورقم الإقامة مطلوبة');return}
@@ -217,7 +224,7 @@ async function saveWorker(){
   const b=$('#sv');b.disabled=true;b.textContent='جاري الحفظ…';
   const row=toRow(d);
   const res=d.id?await sb.from('workers').update(row).eq('id',d.id).select().single():await sb.from('workers').insert(row).select().single();
-  if(res.error){b.disabled=false;b.textContent='حفظ';toast('تعذر الحفظ: '+res.error.message);return}
+  if(res.error){b.disabled=false;b.textContent='حفظ';toast(/add-only|مقفول/i.test(res.error.message)?'غير مسموح بتعديل أو حذف بيانات موجودة، الإضافة فقط · Add only':'تعذر الحفظ: '+res.error.message);return}
   const nw=fromRow(res.data),i=workers.findIndex(x=>x.id===nw.id);i>=0?workers[i]=nw:workers.push(nw);
   closeModal();toast('تم الحفظ');go('w-'+nw.id);
 }
@@ -225,7 +232,7 @@ function confirmDel(w){openModal('حذف العامل',`<p>سيتم حذف <b>${
   $('#nd').onclick=()=>openEditor(w);$('#yd').onclick=async()=>{const {error}=await sb.from('workers').delete().eq('id',w.id);if(error){toast('تعذر الحذف');return}workers=workers.filter(x=>x.id!==w.id);closeModal();go('');toast('تم الحذف')}}
 
 /* ---------- settings ---------- */
-function openSettings(){const s=S(),lg={pmcLogo:s.pmcLogo||'',ownerLogo:s.ownerLogo||'',consultantLogo:s.consultantLogo||'',contractorLogo:s.contractorLogo||''};const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" name="${k}" value="${esc(s[k])}"></label>`;
+function openSettings(){if(!isAdmin){toast('الإعدادات مقفولة · Settings are locked');return}const s=S(),lg={pmcLogo:s.pmcLogo||'',ownerLogo:s.ownerLogo||'',consultantLogo:s.consultantLogo||'',contractorLogo:s.contractorLogo||''};const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" name="${k}" value="${esc(s[k])}"></label>`;
   const logo=(k,l)=>`<div class="lgup"><div class="lgbox" id="pv-${k}">${lg[k]?`<img src="${esc(fileUrl(lg[k]))}" alt="">`:'لا يوجد'}</div><div><b style="font-size:14px">${l}</b><div style="display:flex;gap:6px;margin-top:4px"><label class="btn sm">رفع اللوجو<input type="file" accept="image/png,image/jpeg,image/webp" data-lg="${k}" hidden></label><button type="button" class="btn sm" data-rm="${k}">إزالة</button></div></div></div>`;
   openModal('إعدادات المشروع',`<form id="sf" class="f">${fld('project','اسم المشروع')}${fld('projectFull','الاسم الكامل للمشروع / العقد')}${fld('contractNo','رقم العقد')}${fld('owner','المالك / العميل')}${fld('pmc','إدارة المشروع (PMC)')}${fld('consultant','الاستشاري')}${fld('contractor','الشركة / المقاول الرئيسي')}${fld('warnDays','التنبيه قبل الانتهاء (أيام)','number')}
   <div class="full" style="grid-column:1/-1"><h3 style="margin:8px 0;color:var(--ink)">الشعارات (تظهر في الداشبورد وصفحة العامل والكارت)</h3><div class="lggrid">${logo('ownerLogo','لوجو المالك')}${logo('pmcLogo','لوجو إدارة المشروع')}${logo('consultantLogo','لوجو الاستشاري')}${logo('contractorLogo','لوجو المقاول')}</div><p style="font-size:13px;color:var(--mut);margin:6px 0 0">يفضّل PNG بخلفية شفافة أو بيضاء.</p></div></form>`,`<button class="btn pri" id="ss">حفظ</button>`);
