@@ -10,7 +10,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const app=$('#app'),ov=$('#ov'),md=$('#md');
 const configured=CFG.url&&!CFG.url.includes('YOUR-PROJECT')&&CFG.key&&!CFG.key.includes('YOUR-');
 const sb=configured?supabase.createClient(CFG.url,CFG.key):null;
-let isAdmin=false,fSup='',session=null,workers=[],settings={},loaded=false,tab='list',q='',fType='',fStat='';
+let isAdmin=false,canEdit=false,fSup='',session=null,workers=[],settings={},loaded=false,tab='list',q='',fType='',fStat='';
 const S=()=>({project:'المناخ',owner:'شركة المياه الوطنية',contractor:'',consultant:'',pmc:'',warnDays:30,...settings});
 const BASE=location.origin+location.pathname;
 
@@ -62,7 +62,7 @@ function renderPassport(w,staff){
   const tbl=(rows,cols)=>rows.length?`<div class="certs">${rows.map(r=>`<div class="cert"><div class="cert-h"><b>${esc(r[cols[0][1]]||'—')}</b>${chip(st(r.expiry))}</div><dl>${cols.slice(1).filter(c=>r[c[1]]).map(c=>`<div><dt>${c[0]}</dt><dd${c[2]?' class="ltr"':''}>${c[2]?fmt(r[c[1]]):esc(r[c[1]])}</dd></div>`).join('')}</dl>${r.file?`<a class="btn sm certlink" href="${esc(fileUrl(r.file))}" target="_blank" rel="noopener">عرض الشهادة · View certificate</a>`:''}</div>`).join('')}</div>`:'<div class="empty">لا يوجد · None</div>';
   document.title=(w.name||'')+' · Safety Passport';
   app.innerHTML=`<div class="pp">
-  ${staff?`<div class="toolbar"><button class="btn sm" id="bk">→ لوحة التحكم</button><button class="btn sm pri" id="ed">${isAdmin?'تعديل البيانات · Edit':'إضافة بيانات · Add'}</button><button class="btn sm" id="cd">كارت العامل</button><button class="btn sm" id="ct">شهادة التدريب PDF</button><button class="btn sm" id="cp">نسخ رابط الصفحة</button><a class="btn sm" href="${esc(link(w))}" target="_blank" rel="noopener">فتح كما يراها الاستشاري</a></div>`:''}
+  ${staff?`<div class="toolbar"><button class="btn sm" id="bk">→ لوحة التحكم</button><button class="btn sm pri" id="ed">${canEdit?'تعديل البيانات · Edit':'إضافة بيانات · Add'}</button><button class="btn sm" id="cd">كارت العامل</button><button class="btn sm" id="ct">شهادة التدريب PDF</button><button class="btn sm" id="cp">نسخ رابط الصفحة</button><a class="btn sm" href="${esc(link(w))}" target="_blank" rel="noopener">فتح كما يراها الاستشاري</a></div>`:''}
   <section class="pp-top"><div class="pp-head"><b>SAFETY PASSPORT · جواز السلامة</b><span>${esc(s.project)}</span></div><div class="pp-proj">${[['Owner · المالك',s.owner,s.ownerLogo],['PMC · إدارة المشروع',s.pmc,s.pmcLogo],['Consultant · الاستشاري',s.consultant,s.consultantLogo],['Contractor · المقاول',s.contractor,s.contractorLogo]].filter(x=>x[1]||x[2]).map(([l,v,g])=>`<div class="pc">${lgImg(g)}<div><span>${l}</span><b>${esc(v||'')}</b></div></div>`).join('')}</div>
   <div class="pp-body">${avatar(w,'pp-ph')}
    <div><h2 class="ltr" style="text-align:start">${esc(w.name)}</h2><p class="ar">${esc(w.nameAr||'')}</p>
@@ -107,7 +107,7 @@ function loginPage(err=''){
 const SHIELD='<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 3 46 10v14c0 13-8.5 21.5-20 25C14.5 45.5 6 37 6 24V10z" fill="#ffc400"/><path d="m17 26 6 6 12-13" stroke="#1d2125" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 async function loadAll(){
-  const [w,s,a]=await Promise.all([sb.from('workers').select('*').order('code'),sb.from('settings').select('data').eq('id',1).maybeSingle(),sb.rpc('is_admin')]);isAdmin=!a.error&&a.data===true;
+  const [w,s,a,e]=await Promise.all([sb.from('workers').select('*').order('code'),sb.from('settings').select('data').eq('id',1).maybeSingle(),sb.rpc('is_admin'),sb.rpc('is_editor')]);isAdmin=!a.error&&a.data===true;canEdit=isAdmin||(!e.error&&e.data===true);
   if(w.error){toast('تعذر تحميل البيانات: '+w.error.message);return}
   workers=(w.data||[]).map(fromRow);settings=(s.data&&s.data.data)||{};loaded=true;route();
 }
@@ -198,7 +198,7 @@ function openEditor(w){
   $('#phf').onchange=e=>uploadPhoto(e.target.files[0]).then(p=>{if(p){draft.photo=p;$('#phv').innerHTML=avatar(draft)}});
   $('#cn').onclick=closeModal;$('#sv').onclick=saveWorker;
   if(w&&$('#dw'))$('#dw').onclick=()=>confirmDel(w);
-  if(w&&!isAdmin){// add-only: what is already filled cannot be changed or removed
+  if(w&&!canEdit){// add-only: what is already filled cannot be changed or removed
     $('#md-t')&&($('#md-t').textContent='إضافة بيانات · Add only');
     f.querySelectorAll('input[name],select[name],textarea[name]').forEach(i=>{if(String(i.value||'').trim()){i.readOnly=true;if(i.tagName==='SELECT')i.disabled=true;i.title='مقفول · Locked'}});
     f.querySelectorAll('#rc .row,#rt .row').forEach(r=>{r.dataset.locked='1';r.querySelector('.x')?.remove();r.querySelectorAll('[data-f]').forEach(i=>{if(String(i.value||'').trim()){i.readOnly=true;if(i.tagName==='SELECT')i.disabled=true}});if(r.querySelector('[data-f=file]')?.value)r.querySelector('.att')?.remove()});
