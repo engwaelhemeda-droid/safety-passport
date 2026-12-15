@@ -264,8 +264,8 @@ async function drawCard(w){
   T('SAFETY PASSPORT',36,LH+44,32,'700','#fff');
   T('جواز السلامة',CW-36,LH+44,30,'700','#ffc400','right','rtl');
   T(s.project||'',CW/2,LH+44,22,'400','#c9ced3','center','rtl',300);
-  const pl=[s.projectFull&&s.projectFull!==s.project?s.projectFull:'',s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=pl?40:0;
-  if(pl){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);T(pl,CW/2,LH+BH+6+27,17,'700','#2a2f35','center',/[؀-ۿ]/.test(pl)?'rtl':'ltr',CW-60)}
+  const pn=s.projectFull&&s.projectFull!==s.project?s.projectFull:'',pid=[s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=(pn||pid)?40:0;
+  if(SH){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);const yy=LH+BH+6+27;if(pid){x.font="700 16px "+F;const iw=Math.min(380,x.measureText(pid).width);T(pid,36,yy,16,'700','#5d646b','left','ltr',380);if(pn)T(pn,CW-36,yy,18,'700','#2a2f35','right','rtl',CW-108-iw)}else T(pn,CW/2,yy,18,'700','#2a2f35','center',/[؀-ۿ]/.test(pn)?'rtl':'ltr',CW-60)}
   // 3) body
   const by=LH+BH+6+SH,px=36,py=by+14,pw=220,ph=272,img=await loadImg(w);
   x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
