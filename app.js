@@ -242,7 +242,7 @@ function openSettings(){if(!isAdmin){toast('الإعدادات مقفولة · S
   const {error}=await sb.from('settings').upsert({id:1,data:d});if(error){toast('تعذر الحفظ');return}settings=d;closeModal();route();toast('تم حفظ الإعدادات')}}
 
 /* ---------- ID card ---------- */
-const CW=1012,CH=638;
+const CW=1063,CH=591;
 async function loadUrl(u){if(!u)return null;try{const r=await fetch(u);if(!r.ok)return null;return await createImageBitmap(await r.blob())}catch{return null}}
 async function loadImg(w){const u=photoUrl(w);if(!u)return null;try{const r=await fetch(u);if(!r.ok)return null;return await createImageBitmap(await r.blob())}catch{return null}}
 function fit(ctx,t,max,size,weight){let s=size;do{ctx.font=`${weight} ${s}px "IBM Plex Sans Arabic",sans-serif`;s-=2}while(ctx.measureText(t).width>max&&s>14);return t}
@@ -254,20 +254,19 @@ async function drawCard(w){
   x.fillStyle='#fff';x.fillRect(0,0,CW,CH);
   // 1) logo strip
   const parties=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
-  const LH=126,BH=66,slot=(CW-60)/Math.max(1,parties.length);
+  const LH=112,BH=60,slot=(CW-60)/Math.max(1,parties.length);
   for(let i=0;i<parties.length;i++){const [lg,name]=parties[i],cx=CW-30-slot*i-slot/2;const im=lg?await loadUrl(fileUrl(lg)):null;
-    if(im){const h=106,wd=Math.min(slot-20,im.width*h/im.height),hh=wd*im.height/im.width;x.drawImage(im,cx-wd/2,(LH-hh)/2,wd,hh)}
+    if(im){const h=94,wd=Math.min(slot-20,im.width*h/im.height),hh=wd*im.height/im.width;x.drawImage(im,cx-wd/2,(LH-hh)/2,wd,hh)}
     else T(name,cx,LH/2+9,24,'700','#1d2125','center','rtl',slot-30);
     if(i){x.strokeStyle='#e2e3e0';x.lineWidth=2;x.beginPath();x.moveTo(cx+slot/2,18);x.lineTo(cx+slot/2,LH-18);x.stroke()}}
   // 2) title band
   x.fillStyle='#1d2125';x.fillRect(0,LH,CW,BH);x.fillStyle='#ffc400';x.fillRect(0,LH+BH,CW,6);
-  T('SAFETY PASSPORT',36,LH+44,32,'700','#fff');
-  T('جواز السلامة',CW-36,LH+44,30,'700','#ffc400','right','rtl');
-  T(s.project||'',CW/2,LH+44,22,'400','#c9ced3','center','rtl',300);
-  const pn=s.projectFull&&s.projectFull!==s.project?s.projectFull:'',pid=[s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=(pn||pid)?40:0;
-  if(SH){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);const yy=LH+BH+6+27;if(pid){x.font="700 16px "+F;const iw=Math.min(380,x.measureText(pid).width);T(pid,36,yy,16,'700','#5d646b','left','ltr',380);if(pn)T(pn,CW-36,yy,18,'700','#2a2f35','right','rtl',CW-108-iw)}else T(pn,CW/2,yy,18,'700','#2a2f35','center',/[؀-ۿ]/.test(pn)?'rtl':'ltr',CW-60)}
+  T('SAFETY PASSPORT',36,LH+41,30,'700','#fff');
+  T('جواز السلامة',CW-36,LH+41,29,'700','#ffc400','right','rtl');
+  const pn=s.projectFull&&s.projectFull!==s.project?s.projectFull:'',pid=[s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=(pn||pid)?36:0;
+  if(SH){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);const yy=LH+BH+6+25;if(pid){x.font="700 16px "+F;const iw=Math.min(380,x.measureText(pid).width);T(pid,36,yy,16,'700','#5d646b','left','ltr',380);if(pn)T(pn,CW-36,yy,18,'700','#2a2f35','right','rtl',CW-108-iw)}else T(pn,CW/2,yy,18,'700','#2a2f35','center',/[؀-ۿ]/.test(pn)?'rtl':'ltr',CW-60)}
   // 3) body
-  const by=LH+BH+6+SH,px=36,py=by+14,pw=220,ph=272,img=await loadImg(w);
+  const by=LH+BH+6+SH,px=36,py=by+12,pw=196,ph=242,img=await loadImg(w);
   x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
   if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore()}
   else T(ini(w.name),px+pw/2,py+ph/2+30,84,'700','#9aa2aa','center');
@@ -278,15 +277,15 @@ async function drawCard(w){
   T(w.name,tx,py+34,32,'700','#16191c','left',/[؀-ۿ]/.test(w.name||'')?'rtl':'ltr',mw);
   if(w.nameAr)T(w.nameAr,tx,py+66,22,'400','#5d646b','left','ltr',mw);
   const rows=[['Job · الوظيفة',w.job],['Iqama No. · رقم الإقامة',w.iqama],['Employee No. · الرقم الوظيفي',w.employeeNo],['Passport ID · الكود',w.code]].filter(f=>f[1]);
-  let y=py+(w.nameAr?104:90);x.strokeStyle='#e2e3e0';x.lineWidth=1.5;
-  rows.forEach(([l,v],i)=>{T(l,tx,y,15,'400','#7a8188');T(v,tx,y+28,23,'700','#16191c','left',/[؀-ۿ]/.test(v)?'rtl':'ltr',mw);y+=58;if(i<rows.length-1){x.beginPath();x.moveTo(tx,y-14);x.lineTo(tx+mw,y-14);x.stroke()}});
+  let y=py+(w.nameAr?96:82);x.strokeStyle='#e2e3e0';x.lineWidth=1.5;
+  rows.forEach(([l,v],i)=>{T(l,tx,y,15,'400','#7a8188');T(v,tx,y+28,23,'700','#16191c','left',/[؀-ۿ]/.test(v)?'rtl':'ltr',mw);y+=52;if(i<rows.length-1){x.beginPath();x.moveTo(tx,y-14);x.lineTo(tx+mw,y-14);x.stroke()}});
   // QR panel
-  const qs=212,qx=CW-36-qs,qy=py+4;x.fillStyle='#fff';qrDraw(x,qx,qy,qs,link(w));x.strokeStyle='#ffc400';x.lineWidth=5;x.strokeRect(qx-6,qy-6,qs+12,qs+12);
+  const qs=196,qx=CW-40-qs,qy=py+4;x.fillStyle='#fff';qrDraw(x,qx,qy,qs,link(w));x.strokeStyle='#ffc400';x.lineWidth=5;x.strokeRect(qx-6,qy-6,qs+12,qs+12);
   T('SCAN TO VERIFY',qx+qs/2,qy+qs+34,18,'700','#16191c','center');T('امسح للتحقق من الشهادات',qx+qs/2,qy+qs+60,16,'400','#5d646b','center','rtl');
   // 4) footer
-  x.fillStyle='#1d2125';x.fillRect(0,CH-40,CW,40);
-  T('Non-transferable · Report loss to HSE Dept. · غير قابل للتحويل',36,CH-14,15,'400','#c9ced3','left','ltr',CW-220);
-  T(w.code||'',CW-36,CH-14,17,'700','#ffc400','right');
+  x.fillStyle='#1d2125';x.fillRect(0,CH-36,CW,36);
+  T('Non-transferable · Report loss to HSE Dept. · غير قابل للتحويل',36,CH-12,15,'400','#c9ced3','left','ltr',CW-220);
+  T(w.code||'',CW-36,CH-12,17,'700','#ffc400','right');
   return c;
 }
 async function makeCert(w){
@@ -300,10 +299,10 @@ async function makeCert(w){
   for(let pg=0;pg<pages;pg++){
     const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
     x.strokeStyle='#1d2125';x.lineWidth=3;x.strokeRect(30,30,W-60,H-60);x.fillStyle='#ffc400';x.fillRect(30,30,W-60,14);
-    let lx=M;for(const im of logos){const h=70,lw=Math.min(200,im.width*h/im.height),lh=lw*im.height/im.width;x.drawImage(im,lx,70+(h-lh)/2,lw,lh);lx+=lw+36}
+    if(logos.length){const n=logos.length,sw=(W-2*M)/n,bh=96,by=66;logos.forEach((im,i)=>{const cx=W-M-sw*i-sw/2;let lh=bh,lw=im.width*lh/im.height;if(lw>sw-40){lw=sw-40;lh=lw*im.height/im.width}x.drawImage(im,cx-lw/2,by+(bh-lh)/2,lw,lh);if(i){x.strokeStyle='#e2e3e0';x.lineWidth=2;x.beginPath();x.moveTo(cx+sw/2,by+6);x.lineTo(cx+sw/2,by+bh-6);x.stroke()}})}
     const T=(t,X,Y,sz,wt='400',al='left',col='#16191c',dir='ltr')=>{x.direction=dir;x.textAlign=al;x.fillStyle=col;x.font=`${wt} ${sz}px ${F}`;x.fillText(t||'',X,Y)};
     T('CERTIFICATE OF TRAINING',W/2,210,44,'700','center');T('شهادة إتمام دورات السلامة',W/2,262,32,'700','center','#9a5b00','rtl');
-    x.direction='ltr';x.textAlign='center';x.fillStyle='#5d646b';{const t=[s.projectFull||s.project,s.contractNo&&('Contract No. '+s.contractNo)].filter(Boolean).join(' · ');fit(x,t,W-2*M,22,400);x.fillText(t,W/2,302)}
+    x.textAlign='center';x.fillStyle='#5d646b';{const t=s.projectFull||s.project||'';x.direction=/[؀-ۿ]/.test(t)?'rtl':'ltr';fit(x,t,W-2*M,24,700);x.fillText(t,W/2,300);const id=[s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  ');if(id){x.direction='ltr';fit(x,id,W-2*M,18,400);x.fillText(id,W/2,328)}}
     T('This is to certify that',W/2,360,22,'400','center','#5d646b');
     x.direction='ltr';x.textAlign='center';x.fillStyle='#16191c';fit(x,w.name||'',W-2*M,40,700);x.fillText(w.name||'',W/2,412);
     const facts=[['Iqama No. / رقم الإقامة',w.iqama],['Job / الوظيفة',w.job],['Employee No. / الرقم الوظيفي',w.employeeNo],['Passport ID / الكود',w.code],['Company / الشركة',w.company||s.contractor]].filter(f=>f[1]);
@@ -322,16 +321,16 @@ async function makeCert(w){
   save(`training-certificate-${w.code||'worker'}.pdf`,doc.output('blob'));
 }
 async function openCard(w){openModal('كارت العامل','<p>جاري تجهيز الكارت…</p>');const c=await drawCard(w);if(!ov.classList.contains('on'))return;
-  openModal('كارت العامل',`<img class="cardprev" src="${c.toDataURL('image/png')}" alt="كارت ${esc(w.name)}"><p style="font-size:14px;color:var(--mut);text-align:center">مقاس كارت الهوية القياسي 85.6 × 54 مم. الـQR يفتح صفحة العامل بشهاداته المحدّثة على أي موبايل.</p>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dp">تحميل PDF للطباعة</button><button class="btn" id="dg">تحميل صورة PNG</button></div>`);
+  openModal('كارت العامل',`<img class="cardprev" src="${c.toDataURL('image/png')}" alt="كارت ${esc(w.name)}"><p style="font-size:14px;color:var(--mut);text-align:center">مقاس الطباعة 9 × 5 سم. الـQR يفتح صفحة العامل بشهاداته المحدّثة على أي موبايل.</p>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dp">تحميل PDF للطباعة</button><button class="btn" id="dg">تحميل صورة PNG</button></div>`);
   $('#dp').onclick=()=>makePdf([w]);$('#dg').onclick=()=>c.toBlob(b=>save(`card-${w.code||w.id}.png`,b),'image/png')}
 async function makePdf(list){
   toast('جاري تجهيز '+list.length+' كارت…');
-  const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),cw=85.6,ch=54,gx=6,gy=6,x0=(210-cw*2-gx)/2,y0=(297-ch*4-gy*3)/2;
-  for(let i=0;i<list.length;i++){const p=i%8;if(i&&!p)doc.addPage();const c=await drawCard(list[i]),x=x0+(p%2)*(cw+gx),y=y0+Math.floor(p/2)*(ch+gy);doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',x,y,cw,ch);doc.setDrawColor(180);doc.setLineWidth(.1);doc.rect(x,y,cw,ch)}
+  const doc=new jspdf.jsPDF({unit:'mm',format:[90,50],orientation:'landscape'});
+  for(let i=0;i<list.length;i++){if(i)doc.addPage([90,50],'landscape');const c=await drawCard(list[i]);doc.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,90,50)}
   save(list.length===1?`card-${list[0].code||'worker'}.pdf`:'safety-passport-cards.pdf',doc.output('blob'));toast('تم تجهيز الملف');
 }
 function openCards(){const list=filtered();
-  openModal('طباعة كروت العمال',`<p>اختر العمال لطباعة كروتهم في ملف PDF واحد (8 كروت في كل صفحة A4 بالمقاس القياسي).</p><div class="bar"><button class="btn sm" id="sa">تحديد الكل</button><button class="btn sm" id="sn">إلغاء التحديد</button></div><div class="rows" style="max-height:50vh;overflow:auto">${list.map(w=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px"><input type="checkbox" value="${esc(w.id)}" checked style="width:20px;height:20px"> <span>${esc(w.name)} · <span style="color:var(--mut)">${esc(w.job||'')} · <span class="ltr">${esc(w.code||'')}</span></span></span></label>`).join('')||'<div class="empty">لا يوجد عمال</div>'}</div>`,`<button class="btn pri" id="gp">إنشاء PDF</button>`);
+  openModal('طباعة كروت العمال',`<p>اختر العمال لطباعة كروتهم في ملف PDF واحد (كل كارت في صفحة بمقاس 9 × 5 سم).</p><div class="bar"><button class="btn sm" id="sa">تحديد الكل</button><button class="btn sm" id="sn">إلغاء التحديد</button></div><div class="rows" style="max-height:50vh;overflow:auto">${list.map(w=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px"><input type="checkbox" value="${esc(w.id)}" checked style="width:20px;height:20px"> <span>${esc(w.name)} · <span style="color:var(--mut)">${esc(w.job||'')} · <span class="ltr">${esc(w.code||'')}</span></span></span></label>`).join('')||'<div class="empty">لا يوجد عمال</div>'}</div>`,`<button class="btn pri" id="gp">إنشاء PDF</button>`);
   const boxes=()=>[...md.querySelectorAll('input[type=checkbox]')];$('#sa').onclick=()=>boxes().forEach(b=>b.checked=true);$('#sn').onclick=()=>boxes().forEach(b=>b.checked=false);
   $('#gp').onclick=()=>{const ids=boxes().filter(b=>b.checked).map(b=>b.value);const sel=list.filter(w=>ids.includes(w.id));if(!sel.length){toast('اختر عاملاً واحداً على الأقل');return}makePdf(sel)}}
 
