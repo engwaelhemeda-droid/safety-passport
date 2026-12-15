@@ -20,7 +20,7 @@ const fromRow=r=>{const o={id:r.id,updatedAt:r.updated_at};for(const [k,c] of Ob
 const toRow=o=>{const r={};for(const [k,c] of Object.entries(MAP)){if(k==='token')continue;let v=o[k];if(v===''&&k!=='name')v=null;r[c]=v}r.courses=o.courses||[];r.tov=o.tov||[];r.updated_at=new Date().toISOString();return r};
 
 const lgImg=(id,cls='lg')=>id?`<img class="${cls}" src="${esc(fileUrl(id))}" alt="">`:'';
-const projStrip=()=>{const s=S();const c=[['المشروع · Project',(s.projectFull||s.project)+(s.contractNo?' — عقد رقم '+s.contractNo:''),''],['المالك · Owner',s.owner,s.ownerLogo],['إدارة المشروع · PMC',s.pmc,s.pmcLogo],['الاستشاري · Consultant',s.consultant,s.consultantLogo],['المقاول · Contractor',s.contractor,s.contractorLogo]].filter((x,i)=>i<2||x[1]||x[2]);return `<section class="proj"><div class="wrap">${c.map(([l,v,g])=>`<div class="pc">${lgImg(g)}<div><span>${l}</span><b>${esc(v||'—')}</b></div></div>`).join('')}</div></section>`};
+const projStrip=()=>{const s=S();const c=[['المشروع · Project',(s.projectFull||s.project)+(s.contractNo?' — عقد رقم '+s.contractNo:'')+(s.projectId?' — '+s.projectId:''),''],['المالك · Owner',s.owner,s.ownerLogo],['إدارة المشروع · PMC',s.pmc,s.pmcLogo],['الاستشاري · Consultant',s.consultant,s.consultantLogo],['المقاول · Contractor',s.contractor,s.contractorLogo]].filter((x,i)=>i<2||x[1]||x[2]);return `<section class="proj"><div class="wrap">${c.map(([l,v,g])=>`<div class="pc">${lgImg(g)}<div><span>${l}</span><b>${esc(v||'—')}</b></div></div>`).join('')}</div></section>`};
 let view='table';
 
 const ROLES=[[/مهندس|engineer/i,'ENGINEER','مهندس'],[/مراقب سيفتي|سلامة|safety/i,'SAFETY OFFICER','مراقب سلامة'],[/مراقب|supervisor|foreman/i,'SUPERVISOR','مراقب'],[/إداري|اداري|admin/i,'ADMIN STAFF','إداري'],[/مساح|survey/i,'SURVEYOR','مساح'],[/سائق|driver/i,'DRIVER','سائق'],[/مهني|سباك|كهربائي|technician|plumber|electrician/i,'TECHNICIAN','مهني']];
@@ -234,11 +234,11 @@ function confirmDel(w){openModal('حذف العامل',`<p>سيتم حذف <b>${
 /* ---------- settings ---------- */
 function openSettings(){if(!isAdmin){toast('الإعدادات مقفولة · Settings are locked');return}const s=S(),lg={pmcLogo:s.pmcLogo||'',ownerLogo:s.ownerLogo||'',consultantLogo:s.consultantLogo||'',contractorLogo:s.contractorLogo||''};const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" name="${k}" value="${esc(s[k])}"></label>`;
   const logo=(k,l)=>`<div class="lgup"><div class="lgbox" id="pv-${k}">${lg[k]?`<img src="${esc(fileUrl(lg[k]))}" alt="">`:'لا يوجد'}</div><div><b style="font-size:14px">${l}</b><div style="display:flex;gap:6px;margin-top:4px"><label class="btn sm">رفع اللوجو<input type="file" accept="image/png,image/jpeg,image/webp" data-lg="${k}" hidden></label><button type="button" class="btn sm" data-rm="${k}">إزالة</button></div></div></div>`;
-  openModal('إعدادات المشروع',`<form id="sf" class="f">${fld('project','اسم المشروع')}${fld('projectFull','الاسم الكامل للمشروع / العقد')}${fld('contractNo','رقم العقد')}${fld('owner','المالك / العميل')}${fld('pmc','إدارة المشروع (PMC)')}${fld('consultant','الاستشاري')}${fld('contractor','الشركة / المقاول الرئيسي')}${fld('warnDays','التنبيه قبل الانتهاء (أيام)','number')}
+  openModal('إعدادات المشروع',`<form id="sf" class="f">${fld('project','اسم المشروع')}${fld('projectFull','الاسم الكامل للمشروع / العقد')}${fld('projectId','رقم / كود المشروع (Project ID)')}${fld('contractNo','رقم العقد')}${fld('owner','المالك / العميل')}${fld('pmc','إدارة المشروع (PMC)')}${fld('consultant','الاستشاري')}${fld('contractor','الشركة / المقاول الرئيسي')}${fld('warnDays','التنبيه قبل الانتهاء (أيام)','number')}
   <div class="full" style="grid-column:1/-1"><h3 style="margin:8px 0;color:var(--ink)">الشعارات (تظهر في الداشبورد وصفحة العامل والكارت)</h3><div class="lggrid">${logo('ownerLogo','لوجو المالك')}${logo('pmcLogo','لوجو إدارة المشروع')}${logo('consultantLogo','لوجو الاستشاري')}${logo('contractorLogo','لوجو المقاول')}</div><p style="font-size:13px;color:var(--mut);margin:6px 0 0">يفضّل PNG بخلفية شفافة أو بيضاء.</p></div></form>`,`<button class="btn pri" id="ss">حفظ</button>`);
   md.querySelectorAll('[data-lg]').forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;const id=await uploadLogo(f);if(id){lg[i.dataset.lg]=id;$('#pv-'+i.dataset.lg).innerHTML=`<img src="${esc(fileUrl(id))}" alt="">`}});
   md.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lg[b.dataset.rm]='';$('#pv-'+b.dataset.rm).textContent='لا يوجد'});
-  $('#ss').onclick=async()=>{const f=$('#sf'),d={...lg};['project','projectFull','contractNo','pmc','contractor','consultant','owner'].forEach(k=>d[k]=f[k].value.trim());d.warnDays=Math.max(1,parseInt(f.warnDays.value)||30);
+  $('#ss').onclick=async()=>{const f=$('#sf'),d={...lg};['project','projectFull','projectId','contractNo','pmc','contractor','consultant','owner'].forEach(k=>d[k]=f[k].value.trim());d.warnDays=Math.max(1,parseInt(f.warnDays.value)||30);
   const {error}=await sb.from('settings').upsert({id:1,data:d});if(error){toast('تعذر الحفظ');return}settings=d;closeModal();route();toast('تم حفظ الإعدادات')}}
 
 /* ---------- ID card ---------- */
@@ -254,18 +254,20 @@ async function drawCard(w){
   x.fillStyle='#fff';x.fillRect(0,0,CW,CH);
   // 1) logo strip
   const parties=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
-  const LH=140,BH=70,slot=(CW-60)/Math.max(1,parties.length);
+  const LH=126,BH=66,slot=(CW-60)/Math.max(1,parties.length);
   for(let i=0;i<parties.length;i++){const [lg,name]=parties[i],cx=CW-30-slot*i-slot/2;const im=lg?await loadUrl(fileUrl(lg)):null;
-    if(im){const h=120,wd=Math.min(slot-20,im.width*h/im.height),hh=wd*im.height/im.width;x.drawImage(im,cx-wd/2,(LH-hh)/2,wd,hh)}
+    if(im){const h=106,wd=Math.min(slot-20,im.width*h/im.height),hh=wd*im.height/im.width;x.drawImage(im,cx-wd/2,(LH-hh)/2,wd,hh)}
     else T(name,cx,LH/2+9,24,'700','#1d2125','center','rtl',slot-30);
     if(i){x.strokeStyle='#e2e3e0';x.lineWidth=2;x.beginPath();x.moveTo(cx+slot/2,18);x.lineTo(cx+slot/2,LH-18);x.stroke()}}
   // 2) title band
   x.fillStyle='#1d2125';x.fillRect(0,LH,CW,BH);x.fillStyle='#ffc400';x.fillRect(0,LH+BH,CW,6);
-  T('SAFETY PASSPORT',36,LH+46,32,'700','#fff');
-  T('جواز السلامة',CW-36,LH+46,30,'700','#ffc400','right','rtl');
-  {const t=s.projectFull||s.project||'';if(s.contractNo){T(t,CW/2,LH+30,20,'700','#fff','center','rtl',400);T('Contract No. '+s.contractNo+' · عقد رقم',CW/2,LH+56,16,'400','#c9ced3','center','ltr',400)}else T(t,CW/2,LH+44,20,'700','#fff','center','rtl',400)}
+  T('SAFETY PASSPORT',36,LH+44,32,'700','#fff');
+  T('جواز السلامة',CW-36,LH+44,30,'700','#ffc400','right','rtl');
+  T(s.project||'',CW/2,LH+44,22,'400','#c9ced3','center','rtl',300);
+  const pl=[s.projectFull&&s.projectFull!==s.project?s.projectFull:'',s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=pl?40:0;
+  if(pl){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);T(pl,CW/2,LH+BH+6+27,17,'700','#2a2f35','center',/[؀-ۿ]/.test(pl)?'rtl':'ltr',CW-60)}
   // 3) body
-  const by=LH+BH+6,px=36,py=by+16,pw=220,ph=272,img=await loadImg(w);
+  const by=LH+BH+6+SH,px=36,py=by+14,pw=220,ph=272,img=await loadImg(w);
   x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
   if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore()}
   else T(ini(w.name),px+pw/2,py+ph/2+30,84,'700','#9aa2aa','center');
