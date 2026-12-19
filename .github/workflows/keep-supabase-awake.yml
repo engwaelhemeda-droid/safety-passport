@@ -1,0 +1,30 @@
+# يمنع إيقاف مشروع Supabase المجاني تلقائياً بعد 7 أيام بدون نشاط
+# Keeps the free Supabase project from pausing after 7 days of inactivity.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '0 6 */2 * *'   # every 2 days at 06:00 UTC (09:00 Riyadh)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query the database
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js)
+          KEY=$(grep -o "eyJ[A-Za-z0-9._-]*" config.js)
+          # A real database query (public RPC with a dummy token, returns no worker).
+          # The response body is discarded so nothing is printed in the logs.
+          code=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 10 \
+            -X POST "$URL/rest/v1/rpc/get_passport" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" -d '{"t":"keepalive-ping"}')
+          echo "HTTP $code"
+          test "$code" = "200"
