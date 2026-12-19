@@ -75,7 +75,6 @@ function renderPassport(w,staff){
     <div><dt>الجنسية · Nationality</dt><dd>${esc(w.nationality||'—')}</dd></div>
     <div><dt>الشركة · Company</dt><dd>${esc(w.company||s.contractor||'—')}</dd></div>
     <div><dt>التصنيف · Category</dt><dd>${roleOf(w)[1]} · ${roleOf(w)[0].charAt(0)+roleOf(w)[0].slice(1).toLowerCase()}</dd></div>
-    ${w.iqamaExpiry?`<div><dt>انتهاء الإقامة · Iqama expiry</dt><dd><span class="ltr">${fmt(w.iqamaExpiry)}</span> ${chip(st(w.iqamaExpiry),st(w.iqamaExpiry)==='bad'?'الإقامة منتهية':st(w.iqamaExpiry)==='warn'?'تقارب الانتهاء':'سارية')}</dd></div>`:''}
     ${w.blood?`<div><dt>فصيلة الدم · Blood group</dt><dd class="ltr">${esc(w.blood)}</dd></div>`:''}
     ${staff&&w.emergency?`<div><dt>للطوارئ · Emergency</dt><dd class="ltr">${esc(w.emergency)}</dd></div>`:''}
    </dl></div>
@@ -248,44 +247,62 @@ async function loadImg(w){const u=photoUrl(w);if(!u)return null;try{const r=awai
 function fit(ctx,t,max,size,weight){let s=size;do{ctx.font=`${weight} ${s}px "IBM Plex Sans Arabic",sans-serif`;s-=2}while(ctx.measureText(t).width>max&&s>14);return t}
 async function drawCard(w){
   await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(()=>{});await document.fonts.load('400 24px "IBM Plex Sans Arabic"').catch(()=>{});
-  const s=S(),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d'),F='"IBM Plex Sans Arabic",sans-serif';
-  const T=(t,X,Y,sz,wt,col,al='left',dir='ltr',max=0)=>{x.direction=dir;x.textAlign=al;x.fillStyle=col;if(max)fit(x,String(t||''),max,sz,wt);else x.font=`${wt} ${sz}px ${F}`;x.fillText(String(t||''),X,Y)};
-  // white ground + rounded frame
+  // 1063x591 px = 9x5 cm at 300 dpi, so 1 pt = 4.17 px. Smallest text is 21 px (5 pt) and data text is 8 pt or more, readable when printed.
+  const s=S(),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d'),F='"IBM Plex Sans Arabic",sans-serif',AR=/[؀-ۿ]/;
+  const T=(t,X,Y,sz,wt,col,al='left',dir='ltr',max=0)=>{t=String(t||'');x.direction=dir;x.textAlign=al;x.fillStyle=col;if(max)fit(x,t,max,sz,wt);else x.font=`${wt} ${sz}px ${F}`;x.fillText(t,X,Y)};
+  const rr=(X,Y,W,H,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()};
+  const INK='#16191c',MUT='#4f565d',YEL='#ffc400',DARK='#1d2125',M=30;
   x.fillStyle='#fff';x.fillRect(0,0,CW,CH);
   // 1) logo strip
   const parties=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
-  const LH=112,BH=60,slot=(CW-60)/Math.max(1,parties.length);
-  for(let i=0;i<parties.length;i++){const [lg,name]=parties[i],cx=CW-30-slot*i-slot/2;const im=lg?await loadUrl(fileUrl(lg)):null;
-    if(im){const h=94,wd=Math.min(slot-20,im.width*h/im.height),hh=wd*im.height/im.width;x.drawImage(im,cx-wd/2,(LH-hh)/2,wd,hh)}
-    else T(name,cx,LH/2+9,24,'700','#1d2125','center','rtl',slot-30);
-    if(i){x.strokeStyle='#e2e3e0';x.lineWidth=2;x.beginPath();x.moveTo(cx+slot/2,18);x.lineTo(cx+slot/2,LH-18);x.stroke()}}
-  // 2) title band
-  x.fillStyle='#1d2125';x.fillRect(0,LH,CW,BH);x.fillStyle='#ffc400';x.fillRect(0,LH+BH,CW,6);
-  T('SAFETY PASSPORT',36,LH+41,30,'700','#fff');
-  T('جواز السلامة',CW-36,LH+41,29,'700','#ffc400','right','rtl');
-  const pn=s.projectFull&&s.projectFull!==s.project?s.projectFull:'',pid=[s.contractNo&&('Contract No. '+s.contractNo),s.projectId&&('Project ID: '+s.projectId)].filter(Boolean).join('  ·  '),SH=(pn||pid)?36:0;
-  if(SH){x.fillStyle='#f1f2f0';x.fillRect(0,LH+BH+6,CW,SH);const yy=LH+BH+6+25;if(pid){x.font="700 16px "+F;const iw=Math.min(380,x.measureText(pid).width);T(pid,36,yy,16,'700','#5d646b','left','ltr',380);if(pn)T(pn,CW-36,yy,18,'700','#2a2f35','right','rtl',CW-108-iw)}else T(pn,CW/2,yy,18,'700','#2a2f35','center',/[؀-ۿ]/.test(pn)?'rtl':'ltr',CW-60)}
-  // 3) body
-  const by=LH+BH+6+SH,px=36,py=by+12,pw=196,ph=242,img=await loadImg(w);
-  x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
-  if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore()}
-  else T(ini(w.name),px+pw/2,py+ph/2+30,84,'700','#9aa2aa','center');
-  x.strokeStyle='#1d2125';x.lineWidth=3;x.strokeRect(px,py,pw,ph);
-  const r=roleOf(w),op=r[0]==='OPERATOR';x.fillStyle=op?'#ffc400':'#1d2125';x.fillRect(px,py+ph+10,pw,40);T(r[1]+' · '+r[0],px+pw/2,py+ph+38,19,'700',op?'#16191c':'#fff','center','ltr',pw-14);
+  const LH=100,slot=(CW-2*M)/Math.max(1,parties.length);
+  for(let i=0;i<parties.length;i++){const [lg,name]=parties[i],cx=CW-M-slot*i-slot/2;const im=lg?await loadUrl(fileUrl(lg)):null;
+    if(im){let h=78,wd=im.width*h/im.height;if(wd>slot-36){wd=slot-36;h=wd*im.height/im.width}x.drawImage(im,cx-wd/2,(LH-h)/2,wd,h)}
+    else T(name,cx,LH/2+10,26,'700',INK,'center','rtl',slot-30);
+    if(i){x.strokeStyle='#dcdedb';x.lineWidth=2;x.beginPath();x.moveTo(cx+slot/2,20);x.lineTo(cx+slot/2,LH-20);x.stroke()}}
+  // 2) title band + project line
+  const BH=54;x.fillStyle=DARK;x.fillRect(0,LH,CW,BH);x.fillStyle=YEL;x.fillRect(0,LH+BH,CW,5);
+  T('SAFETY PASSPORT',M,LH+38,32,'700','#fff');T('جواز السلامة',CW-M,LH+38,32,'700',YEL,'right','rtl');
+  const pn=s.projectFull||s.project||'',pid=[s.contractNo&&('Contract '+s.contractNo),s.projectId&&('ID: '+s.projectId)].filter(Boolean).join(' · ');
+  let by=LH+BH+5;
+  if(pn||pid){const PH=38;x.fillStyle='#f1f2f0';x.fillRect(0,by,CW,PH);const yy=by+27;
+    if(pid){x.font=`700 21px ${F}`;const iw=Math.min(400,x.measureText(pid).width);T(pid,M,yy,21,'700',MUT,'left','ltr',400);if(pn)T(pn,CW-M,yy,23,'700',INK,'right',AR.test(pn)?'rtl':'ltr',CW-2*M-iw-30)}
+    else T(pn,CW/2,yy,23,'700',INK,'center',AR.test(pn)?'rtl':'ltr',CW-2*M);by+=PH}
+  // 3) body: photo (left) · details (middle) · QR (right)
+  const FH=40,top=by+16,bot=CH-FH-14,img=await loadImg(w);
+  const pw=172,ph=bot-top-46,px=M,py=top;
+  x.save();rr(px,py,pw,ph,10);x.clip();x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
+  if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih)}
+  else T(ini(w.name),px+pw/2,py+ph/2+28,80,'700','#9aa2aa','center');
+  x.restore();rr(px,py,pw,ph,10);x.strokeStyle=DARK;x.lineWidth=3;x.stroke();
+  const r=roleOf(w),op=r[0]==='OPERATOR';rr(px,py+ph+8,pw,38,8);x.fillStyle=op?YEL:DARK;x.fill();T(r[1]+' · '+r[0],px+pw/2,py+ph+35,22,'700',op?INK:'#fff','center','ltr',pw-14);
+  // QR (smaller than before: 160 px = 1.35 cm)
+  const qs=160,qx=CW-M-qs-8,qy=top+20;
+  rr(qx-8,qy-8,qs+16,qs+16,10);x.fillStyle='#fff';x.fill();x.strokeStyle=YEL;x.lineWidth=5;x.stroke();
+  qrDraw(x,qx,qy,qs,link(w));
+  T('SCAN',qx+qs/2,qy+qs+48,30,'700',INK,'center','ltr',qs);
   // details
-  const tx=px+pw+28,mw=CW-tx-36-236;
-  T(w.name,tx,py+34,32,'700','#16191c','left',/[؀-ۿ]/.test(w.name||'')?'rtl':'ltr',mw);
-  if(w.nameAr)T(w.nameAr,tx,py+66,22,'400','#5d646b','left','ltr',mw);
-  const rows=[['Job · الوظيفة',w.job],['Iqama No. · رقم الإقامة',w.iqama],['Employee No. · الرقم الوظيفي',w.employeeNo],['Passport ID · الكود',w.code]].filter(f=>f[1]);
-  let y=py+(w.nameAr?96:82);x.strokeStyle='#e2e3e0';x.lineWidth=1.5;
-  rows.forEach(([l,v],i)=>{T(l,tx,y,15,'400','#7a8188');T(v,tx,y+28,23,'700','#16191c','left',/[؀-ۿ]/.test(v)?'rtl':'ltr',mw);y+=52;if(i<rows.length-1){x.beginPath();x.moveTo(tx,y-14);x.lineTo(tx+mw,y-14);x.stroke()}});
-  // QR panel
-  const qs=196,qx=CW-40-qs,qy=py+4;x.fillStyle='#fff';qrDraw(x,qx,qy,qs,link(w));x.strokeStyle='#ffc400';x.lineWidth=5;x.strokeRect(qx-6,qy-6,qs+12,qs+12);
-  T('SCAN TO VERIFY',qx+qs/2,qy+qs+34,18,'700','#16191c','center');T('امسح للتحقق من الشهادات',qx+qs/2,qy+qs+60,16,'400','#5d646b','center','rtl');
+  const tx=px+pw+28,mw=qx-8-28-tx;
+  T(w.name,tx,top+38,40,'700',INK,'left',AR.test(w.name||'')?'rtl':'ltr',mw);
+  let y=top+48;
+  if(w.nameAr&&w.nameAr!==w.name){T(w.nameAr,tx,y+26,24,'400',MUT,'left',AR.test(w.nameAr)?'rtl':'ltr',mw);y+=32}
+  x.strokeStyle='#dcdedb';x.lineWidth=2;x.beginPath();x.moveTo(tx,y+8);x.lineTo(tx+mw,y+8);x.stroke();y+=14;
+  const cells=[['Job · الوظيفة',w.job],['Employee No. · الرقم الوظيفي',w.employeeNo],['Iqama No. · رقم الإقامة',w.iqama],['Passport ID · الكود',w.code]].filter(f=>f[1]);
+  const cw2=(mw-20)/2,RH=76;
+  cells.forEach(([l,v],i)=>{const cx=tx+(i%2)*(cw2+20),cy=y+Math.floor(i/2)*RH;T(l,cx,cy+26,21,'400',MUT,'left','ltr',cw2);T(v,cx,cy+62,31,'700',INK,'left',AR.test(v)?'rtl':'ltr',cw2)});
+  y+=Math.ceil(cells.length/2)*RH+12;
+  // course count badge: "COURSES  11  دورة" (+ TUV count for operators)
+  const nc=(w.courses||[]).length,nt=(w.tov||[]).length,bh=50,bY=Math.min(y,bot-bh);
+  const parts=[['COURSES',22,'700',MUT,'ltr'],[String(nc),34,'700',INK,'ltr'],['دورة',22,'700',MUT,'rtl']];
+  if(nt||op)parts.push(['|',26,'400','#c9b98a','ltr'],['TUV',22,'700',MUT,'ltr'],[String(nt),34,'700',INK,'ltr']);
+  const gap=12,ws=parts.map(([t,sz,wt])=>{x.font=`${wt} ${sz}px ${F}`;return x.measureText(t).width});
+  const bw=Math.min(mw,ws.reduce((a,b)=>a+b,0)+gap*(parts.length-1)+40);
+  rr(tx,bY,bw,bh,25);x.fillStyle='#fff6d6';x.fill();x.strokeStyle=YEL;x.lineWidth=3;x.stroke();
+  let bx=tx+20;parts.forEach(([t,sz,wt,col,dir],i)=>{T(t,dir==='rtl'?bx+ws[i]:bx,bY+(sz>30?37:34),sz,wt,col,dir==='rtl'?'right':'left',dir);bx+=ws[i]+gap});
   // 4) footer
-  x.fillStyle='#1d2125';x.fillRect(0,CH-36,CW,36);
-  T('Non-transferable · Report loss to HSE Dept. · غير قابل للتحويل',36,CH-12,15,'400','#c9ced3','left','ltr',CW-220);
-  T(w.code||'',CW-36,CH-12,17,'700','#ffc400','right');
+  x.fillStyle=DARK;x.fillRect(0,CH-FH,CW,FH);
+  T('Non-transferable · Report loss to HSE · غير قابل للتحويل',M,CH-12,21,'400','#d4d8dc','left','ltr',CW-260);
+  T(w.code||'',CW-M,CH-11,24,'700',YEL,'right');
   return c;
 }
 async function makeCert(w){
