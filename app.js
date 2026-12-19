@@ -1,4 +1,4 @@
-/* Safety Passport (جواز السلامة). Copyright (c) 2026 Wael Hemeda. All rights reserved.
+/* Safety Passport (جواز السلامة). Copyright (c) 2026 Dathin Contracting Co. All rights reserved.
    Proprietary software: no copying, modification or redistribution without written permission. See LICENSE. */
 {
 const CFG=window.SP_CONFIG||{};
