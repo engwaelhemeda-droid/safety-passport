@@ -32,3 +32,6 @@
 
 ## Photo auto-crop
 Worker photos are cropped to face + upper chest (4:5, 400x500) in the browser when uploaded, using MediaPipe Face Detector (`lib/mediapipe/`, Apache-2.0, tasks-vision 0.10 / package 1.5.0, BlazeFace short-range model). Cropped files are stored as `c-<uuid>.jpg`. Admins can re-crop older photos once from Settings > "Crop all photos".
+
+## الحقوق · License
+© 2026 Wael Hemeda. جميع الحقوق محفوظة · All rights reserved. برنامج مملوك، ممنوع النسخ أو التعديل أو إعادة النشر بدون إذن كتابي. Proprietary, see [LICENSE](LICENSE).

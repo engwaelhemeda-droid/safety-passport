@@ -1,0 +1,18 @@
+Copyright (c) 2026 Wael Hemeda. All rights reserved.
+جميع الحقوق محفوظة © 2026 Wael Hemeda
+
+Safety Passport (جواز السلامة) is proprietary software owned by Wael Hemeda.
+
+This repository is publicly visible only so the website can be hosted. Visibility
+does not grant any license. No part of this software, its source code, design,
+card and certificate layouts, or documentation may be copied, reproduced,
+modified, distributed, sublicensed, sold, or used to create derivative works,
+in whole or in part, without the prior written permission of the owner.
+
+Users given an account on the system may use it only to enter and view project
+data through the hosted website. They receive no rights in the software itself.
+
+Third-party libraries in the lib/ folder remain under their own licenses
+(see the license files and headers inside each library).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
