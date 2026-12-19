@@ -308,7 +308,7 @@ async function drawCard(w){
   const qs=160,qx=CW-M-qs-8,qy=top+20;
   rr(qx-8,qy-8,qs+16,qs+16,10);x.fillStyle='#fff';x.fill();x.strokeStyle=YEL;x.lineWidth=5;x.stroke();
   qrDraw(x,qx,qy,qs,link(w));
-  T('SCAN',qx+qs/2,qy+qs+48,30,'700',INK,'center','ltr',qs);
+  T('SCAN TO VERIFY',qx+qs/2,qy+qs+44,24,'700',INK,'center','ltr',qs+50);
   // details
   const tx=px+pw+28,mw=qx-8-28-tx;
   T(w.name,tx,top+38,40,'700',INK,'left',AR.test(w.name||'')?'rtl':'ltr',mw);
@@ -321,7 +321,7 @@ async function drawCard(w){
   y+=Math.ceil(cells.length/2)*RH+12;
   // course count badge: "COURSES  11  دورة" (+ TUV count for operators)
   const nc=(w.courses||[]).length,nt=(w.tov||[]).length,bh=50,bY=Math.min(y,bot-bh);
-  const parts=[['COURSES',22,'700',MUT,'ltr'],[String(nc),34,'700',INK,'ltr'],['دورة',22,'700',MUT,'rtl']];
+  const parts=[['CERTS / COURSES',21,'700',MUT,'ltr'],[String(nc),34,'700',INK,'ltr'],['شهادات/دورات',21,'700',MUT,'rtl']];
   if(nt||op)parts.push(['|',26,'400','#c9b98a','ltr'],['TUV',22,'700',MUT,'ltr'],[String(nt),34,'700',INK,'ltr']);
   const gap=12,ws=parts.map(([t,sz,wt])=>{x.font=`${wt} ${sz}px ${F}`;return x.measureText(t).width});
   const bw=Math.min(mw,ws.reduce((a,b)=>a+b,0)+gap*(parts.length-1)+40);
