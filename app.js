@@ -206,9 +206,26 @@ function openEditor(w){
   }
 }
 async function shrink(file){const bmp=await createImageBitmap(file);const k=Math.min(1,640/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+/* ---------- ID-style photo crop: face + upper chest (4:5) ---------- */
+let _fd=null;
+async function faceDetector(){if(_fd)return _fd;_fd=(async()=>{const base=new URL('lib/mediapipe/',location.href).href;const m=await import(base+'vision_bundle.mjs');const fs=await m.FilesetResolver.forVisionTasks(base+'wasm');return m.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'blaze_face_short_range.tflite'},runningMode:'IMAGE',minDetectionConfidence:.5})})();_fd.catch(()=>{_fd=null});return _fd}
+// Finds the main face. Full-body photos have a small face, so the upper part of the image is also searched in zoomed squares.
+async function findFace(bmp){const det=await faceDetector(),W=bmp.width,H=bmp.height,S=Math.min(W,H),regs=[[0,0,W,H]];
+  for(const f of [1,.6,.4]){const s=S*f;for(let y=0;y<=Math.min(H*.55,H-s);y+=s/2)for(const x of f===1?[(W-s)/2]:[0,(W-s)/2,W-s])regs.push([x,y,s,s])}
+  let best=null;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  for(const [rx,ry,rw,rh] of regs){const k=Math.min(256/rw,256/rh);c.width=Math.round(rw*k);c.height=Math.round(rh*k);g.drawImage(bmp,rx,ry,rw,rh,0,0,c.width,c.height);
+    for(const d of det.detect(c).detections){const b=d.boundingBox,sc=d.categories[0].score,f={x:rx+b.originX/k,y:ry+b.originY/k,w:b.width/k,h:b.height/k,sc};
+      if(f.w<S*.04)continue;if(!best||sc*Math.sqrt(f.w)>best.sc*Math.sqrt(best.w))best=f}}
+  return best}
+// Returns a 400x500 JPEG blob framed on the face, or null when no face is found.
+async function portraitCrop(src){const bmp=await createImageBitmap(src);let f=null;try{f=await findFace(bmp)}catch(e){console.warn('face detection',e)}if(!f)return null;
+  const W=bmp.width,H=bmp.height;let cw=f.w*2.8,ch=cw*1.25;const k=Math.min(1,W/cw,H/ch);cw*=k;ch*=k;
+  let x0=f.x+f.w/2-cw/2,y0=f.y-f.h*1.15*k;x0=Math.max(0,Math.min(W-cw,x0));y0=Math.max(0,Math.min(H-ch,y0));
+  const c=document.createElement('canvas');c.width=400;c.height=500;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,400,500);g.imageSmoothingQuality='high';g.drawImage(bmp,x0,y0,cw,ch,0,0,400,500);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
 async function uploadPhoto(file,quiet){
   if(!file)return null;
-  try{quiet||toast('جاري رفع الصورة…');const blob=await shrink(file);const path=crypto.randomUUID()+'.jpg';const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;quiet||toast('تم رفع الصورة');return path}catch(e){toast('تعذر رفع الصورة: '+(e&&e.message||''));return null}
+  try{quiet||toast('جاري رفع الصورة…');let blob=null;try{blob=await portraitCrop(file)}catch(e){}const path=(blob?'c-':'')+crypto.randomUUID()+'.jpg';if(!blob)blob=await shrink(file);const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;quiet||toast('تم رفع الصورة');return path}catch(e){toast('تعذر رفع الصورة: '+(e&&e.message||''));return null}
 }
 async function shrinkTo(file,max){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
 async function uploadCert(file){try{toast('جاري رفع الشهادة…');let blob=file,ext=(file.name.split('.').pop()||'').toLowerCase();if(file.type.startsWith('image/')){blob=await shrinkTo(file,1600);ext='jpg'}const path='certs/'+crypto.randomUUID()+'.'+(ext==='pdf'?'pdf':ext||'jpg');const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:ext==='pdf'?'application/pdf':'image/jpeg'});if(error)throw error;toast('تم رفع الشهادة');return path}catch(e){toast('تعذر رفع الشهادة: '+(e&&e.message||''));return null}}
@@ -231,11 +248,20 @@ function confirmDel(w){openModal('حذف العامل',`<p>سيتم حذف <b>${
   $('#nd').onclick=()=>openEditor(w);$('#yd').onclick=async()=>{const {error}=await sb.from('workers').delete().eq('id',w.id);if(error){toast('تعذر الحذف');return}workers=workers.filter(x=>x.id!==w.id);closeModal();go('');toast('تم الحذف')}}
 
 /* ---------- settings ---------- */
+// Admin: re-frame every stored photo that was not cropped yet (file names starting with c- are already cropped).
+async function cropAllPhotos(){const list=workers.filter(w=>w.photo&&!/^c-/.test(w.photo));if(!list.length){toast('كل الصور مقصوصة بالفعل · All photos already cropped');return}
+  const log=$('#cplog');let ok=0,skip=0,fail=0;$('#cpa').disabled=true;
+  for(const w of list){log.textContent=`جاري قص الصور… ${ok+skip+fail+1} / ${list.length}`;
+    try{const r=await fetch(photoUrl(w));if(!r.ok)throw 0;const blob=await portraitCrop(await r.blob());if(!blob){skip++;continue}
+      const path='c-'+crypto.randomUUID()+'.jpg';const up=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+      const {error}=await sb.from('workers').update({photo:path,updated_at:new Date().toISOString()}).eq('id',w.id);if(error)throw error;w.photo=path;ok++}catch(e){console.warn(w.code,e);fail++}}
+  log.textContent=`تم قص ${ok} صورة${skip?` · ${skip} بدون وجه واضح (لم تتغير)`:''}${fail?` · فشل ${fail}`:''}`;$('#cpa').disabled=false;await loadAll()}
 function openSettings(){if(!isAdmin){toast('الإعدادات مقفولة · Settings are locked');return}const s=S(),lg={pmcLogo:s.pmcLogo||'',ownerLogo:s.ownerLogo||'',consultantLogo:s.consultantLogo||'',contractorLogo:s.contractorLogo||''};const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" name="${k}" value="${esc(s[k])}"></label>`;
   const logo=(k,l)=>`<div class="lgup"><div class="lgbox" id="pv-${k}">${lg[k]?`<img src="${esc(fileUrl(lg[k]))}" alt="">`:'لا يوجد'}</div><div><b style="font-size:14px">${l}</b><div style="display:flex;gap:6px;margin-top:4px"><label class="btn sm">رفع اللوجو<input type="file" accept="image/png,image/jpeg,image/webp" data-lg="${k}" hidden></label><button type="button" class="btn sm" data-rm="${k}">إزالة</button></div></div></div>`;
   openModal('إعدادات المشروع',`<form id="sf" class="f">${fld('project','اسم المشروع')}${fld('projectFull','الاسم الكامل للمشروع / العقد')}${fld('projectId','رقم / كود المشروع (Project ID)')}${fld('contractNo','رقم العقد')}${fld('owner','المالك / العميل')}${fld('pmc','إدارة المشروع (PMC)')}${fld('consultant','الاستشاري')}${fld('contractor','الشركة / المقاول الرئيسي')}${fld('warnDays','التنبيه قبل الانتهاء (أيام)','number')}
-  <div class="full" style="grid-column:1/-1"><h3 style="margin:8px 0;color:var(--ink)">الشعارات (تظهر في الداشبورد وصفحة العامل والكارت)</h3><div class="lggrid">${logo('ownerLogo','لوجو المالك')}${logo('pmcLogo','لوجو إدارة المشروع')}${logo('consultantLogo','لوجو الاستشاري')}${logo('contractorLogo','لوجو المقاول')}</div><p style="font-size:13px;color:var(--mut);margin:6px 0 0">يفضّل PNG بخلفية شفافة أو بيضاء.</p></div></form>`,`<button class="btn pri" id="ss">حفظ</button>`);
+  <div class="full" style="grid-column:1/-1"><h3 style="margin:8px 0;color:var(--ink)">الشعارات (تظهر في الداشبورد وصفحة العامل والكارت)</h3><div class="lggrid">${logo('ownerLogo','لوجو المالك')}${logo('pmcLogo','لوجو إدارة المشروع')}${logo('consultantLogo','لوجو الاستشاري')}${logo('contractorLogo','لوجو المقاول')}</div><p style="font-size:13px;color:var(--mut);margin:6px 0 0">يفضّل PNG بخلفية شفافة أو بيضاء.</p></div><div class="full" style="grid-column:1/-1"><h3 style="margin:8px 0;color:var(--ink)">صور العمال · Worker photos</h3><p style="font-size:13px;color:var(--mut);margin:0 0 8px">كل صورة جديدة تتقص تلقائياً على الوجه وأعلى الصدر. الزر ده يقص الصور القديمة مرة واحدة.</p><button type="button" class="btn" id="cpa">قص كل الصور على الوجه · Crop all photos</button> <span id="cplog" style="font-size:14px"></span></div></form>`,`<button class="btn pri" id="ss">حفظ</button>`);
   md.querySelectorAll('[data-lg]').forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;const id=await uploadLogo(f);if(id){lg[i.dataset.lg]=id;$('#pv-'+i.dataset.lg).innerHTML=`<img src="${esc(fileUrl(id))}" alt="">`}});
+  $('#cpa').onclick=cropAllPhotos;
   md.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lg[b.dataset.rm]='';$('#pv-'+b.dataset.rm).textContent='لا يوجد'});
   $('#ss').onclick=async()=>{const f=$('#sf'),d={...lg};['project','projectFull','projectId','contractNo','pmc','contractor','consultant','owner'].forEach(k=>d[k]=f[k].value.trim());d.warnDays=Math.max(1,parseInt(f.warnDays.value)||30);
   const {error}=await sb.from('settings').upsert({id:1,data:d});if(error){toast('تعذر الحفظ');return}settings=d;closeModal();route();toast('تم حفظ الإعدادات')}}
