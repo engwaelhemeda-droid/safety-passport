@@ -321,7 +321,7 @@ async function drawCard(w){
   const stat=(n,en,ar,Y,H)=>{rr(GX,Y,tw,H,14);x.fillStyle=SOFT;x.fill();x.strokeStyle=EDGE;x.lineWidth=2;x.stroke();x.fillStyle=DARK;x.fillRect(GX,Y+16,6,H-32);
     if(H>150){T(String(n),GX+tw/2+3,Y+H/2+4,64,'700',INK,'center','ltr');T(en,GX+tw/2+3,Y+H-48,22,'700',LAB,'center','ltr',tw-24);T(ar,GX+tw/2+3,Y+H-20,22,'700',LAB,'center','rtl',tw-24)}
     else{T(String(n),GX+22,Y+H/2+16,44,'700',INK,'left','ltr');x.font=`700 44px ${F}`;const lx=GX+22+Math.max(x.measureText('00').width,x.measureText(String(n)).width)+16;T(en,lx,Y+H/2-4,21,'700',LAB,'left','ltr',GX+tw-lx-10);T(ar,lx,Y+H/2+26,21,'700',LAB,'left','rtl',GX+tw-lx-10)}};
-  if(nt||op){const hh=(tH-12)/2;stat(nc,'COURSES','شهادات ودورات',tY,hh);stat(nt,'TUV CERTS','شهادات TUV',tY+hh+12,hh)}else stat(nc,'CERTS / COURSES','شهادات ودورات',tY,tH);
+  if(nt||op){const hh=(tH-12)/2;stat(nc,'COURSES','شهادات ودورات',tY,hh);stat(nt,'TUV CERTS','شهادات TUV',tY+hh+12,hh)}else{const hh=(tH-12)/2;stat(nc,'COURSES','شهادات ودورات',tY+(tH-hh)/2,hh)}
   // 6) footer
   x.fillStyle=DARK;x.fillRect(0,CH-FH,CW,FH);
   T('Non-transferable · Report loss to HSE',M,CH-15,21,'400','#cfd3d7','left','ltr',CW-2*M-150);T(w.code||'',CW-M,CH-14,24,'700',YEL,'right','ltr');
