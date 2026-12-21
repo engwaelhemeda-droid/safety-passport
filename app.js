@@ -284,17 +284,19 @@ async function drawCard(w){
   x.fillStyle='#fff';x.fillRect(0,0,CW,CH);
   // 1) logos, one row
   const P=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
-  const LH=116,sw=(CW-24)/Math.max(1,P.length);
-  for(let i=0;i<P.length;i++){const [lg,name]=P[i],cx=CW-12-sw*i-sw/2,cy=LH/2,im=lg?await loadUrl(fileUrl(lg)):null;
-    if(im){let lh=88,lw=im.width*lh/im.height;if(lw>sw-10){lw=sw-10;lh=lw*im.height/im.width}x.drawImage(im,cx-lw/2,cy-lh/2,lw,lh)}else T(name,cx,cy+8,21,'700',INK,'center','rtl',sw-12);
+  // blank top margin for the lanyard hole / clip, with a light punch guide
+  const TOP=74;x.setLineDash([6,5]);x.strokeStyle='#c4c8cc';x.lineWidth=2;rr(CW/2-64,26,128,26,13);x.stroke();x.setLineDash([]);
+  const LH=108,sw=(CW-24)/Math.max(1,P.length);
+  for(let i=0;i<P.length;i++){const [lg,name]=P[i],cx=CW-12-sw*i-sw/2,cy=TOP+LH/2,im=lg?await loadUrl(fileUrl(lg)):null;
+    if(im){let lh=84,lw=im.width*lh/im.height;if(lw>sw-10){lw=sw-10;lh=lw*im.height/im.width}x.drawImage(im,cx-lw/2,cy-lh/2,lw,lh)}else T(name,cx,cy+8,21,'700',INK,'center','rtl',sw-12);
     if(i){x.strokeStyle=LINE;x.lineWidth=2;x.beginPath();x.moveTo(cx+sw/2,cy-32);x.lineTo(cx+sw/2,cy+32);x.stroke()}}
   // 2) yellow title band + dark project band
-  let y=LH;x.fillStyle=YEL;x.fillRect(0,y,CW,64);T('SAFETY PASSPORT',M,y+43,29,'700',INK,'left','ltr',0,2);T('جواز السلامة',CW-M,y+44,29,'700',INK,'right','rtl');
+  let y=TOP+LH;x.fillStyle=YEL;x.fillRect(0,y,CW,64);T('SAFETY PASSPORT',M,y+43,29,'700',INK,'left','ltr',0,2);T('جواز السلامة',CW-M,y+44,29,'700',INK,'right','rtl');
   y+=64;const pn=s.projectFull||s.project||'',pid=[s.contractNo&&('Contract '+s.contractNo),s.projectId&&('ID: '+s.projectId)].filter(Boolean).join('  ·  ');
   x.fillStyle=DARK;x.fillRect(0,y,CW,6);y+=6;
   if(pn||pid){const PH=(pn?34:0)+(pid?28:0)+18;x.fillStyle='#eef0f2';x.fillRect(0,y,CW,PH);let yy=y+9;if(pn){T(pn,CW/2,yy+26,22,'700',INK,'center',null,CW-2*M);yy+=34}if(pid)T(pid,CW/2,yy+22,21,'400',MUT,'center','ltr',CW-2*M);y+=PH;x.fillStyle=LINE;x.fillRect(0,y-2,CW,2)}
   // 3) photo + identity
-  const pw=216,ph=270,px=M,py=y+24,img=await loadImg(w);
+  const pw=206,ph=248,px=M,py=y+24,img=await loadImg(w);
   x.save();x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=14;x.shadowOffsetY=4;rr(px,py,pw,ph,14);x.fillStyle='#fff';x.fill();x.restore();
   x.save();rr(px,py,pw,ph,14);x.clip();x.fillStyle='#e9ecef';x.fillRect(px,py,pw,ph);
   if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih)}else T(ini(w.name),px+pw/2,py+ph/2+28,80,'700','#9aa2aa','center');
@@ -309,7 +311,7 @@ async function drawCard(w){
   T('PASSPORT ID · الكود',ix,yy+22,22,'700',LAB,'left','ltr');T(w.code,ix,yy+60,34,'700',INK,'left','ltr',iw);
   // 4) details: job · employee no · iqama
   y=py+ph+24;const f=[['Job','الوظيفة',w.job],['Employee No.','الرقم الوظيفي',w.employeeNo],['Iqama No.','رقم الإقامة',w.iqama]].filter(f=>f[2]);
-  if(f.length){const dh=122,cw=(CW-2*M)/f.length;rr(M,y,CW-2*M,dh,14);x.fillStyle=SOFT;x.fill();x.fillStyle=YEL;x.fillRect(M+18,y,CW-2*M-36,4);
+  if(f.length){const dh=118,cw=(CW-2*M)/f.length;rr(M,y,CW-2*M,dh,14);x.fillStyle=SOFT;x.fill();x.fillStyle=YEL;x.fillRect(M+18,y,CW-2*M-36,4);
     f.forEach(([en,ar,v],i)=>{const cx=M+cw*i+cw/2;T(en,cx,y+36,22,'700',LAB,'center','ltr',cw-14);T(ar,cx,y+63,22,'700',LAB,'center','rtl',cw-14);T(v,cx,y+104,27,'700',INK,'center',null,cw-16);if(i){x.fillStyle='#dcdfdb';x.fillRect(M+cw*i,y+20,2,dh-40)}});y+=dh}
   // 5) certificates count + QR
   const qs=168,by=y+Math.max(22,(CH-FH-y-qs-16-36)/2),tw=236,GX=(CW-(tw+40+qs+16))/2,qx=GX+tw+40+8,qy=by+8;
