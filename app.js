@@ -269,68 +269,62 @@ function openSettings(){if(!isAdmin){toast('الإعدادات مقفولة · S
   const {error}=await sb.from('settings').upsert({id:1,data:d});if(error){toast('تعذر الحفظ');return}settings=d;closeModal();route();toast('تم حفظ الإعدادات')}}
 
 /* ---------- ID card ---------- */
-const CW=1063,CH=591;
+const CW=591,CH=1063;
 async function loadUrl(u){if(!u)return null;try{const r=await fetch(u);if(!r.ok)return null;return await createImageBitmap(await r.blob())}catch{return null}}
 async function loadImg(w){const u=photoUrl(w);if(!u)return null;try{const r=await fetch(u);if(!r.ok)return null;return await createImageBitmap(await r.blob())}catch{return null}}
 function fit(ctx,t,max,size,weight){let s=size;do{ctx.font=`${weight} ${s}px "IBM Plex Sans Arabic",sans-serif`;s-=2}while(ctx.measureText(t).width>max&&s>14);return t}
 async function drawCard(w){
   await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(()=>{});await document.fonts.load('400 24px "IBM Plex Sans Arabic"').catch(()=>{});
-  // 1063x591 px = 9x5 cm at 300 dpi, so 1 pt = 4.17 px. Smallest text is 21 px (5 pt) and data text is 8 pt or more, readable when printed.
+  // Vertical card: 591x1063 px = 5x9 cm at 300 dpi, so 1 pt = 4.17 px. Smallest text is 21 px (5 pt), data text is 8 pt or more.
   const s=S(),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d'),F='"IBM Plex Sans Arabic",sans-serif',AR=/[؀-ۿ]/;
-  const T=(t,X,Y,sz,wt,col,al='left',dir='ltr',max=0)=>{t=String(t||'');x.direction=dir;x.textAlign=al;x.fillStyle=col;if(max)fit(x,t,max,sz,wt);else x.font=`${wt} ${sz}px ${F}`;x.fillText(t,X,Y)};
+  const T=(t,X,Y,sz,wt,col,al='left',dir,max=0,ls=0)=>{t=String(t??'');x.direction=dir||(AR.test(t)?'rtl':'ltr');x.textAlign=al;x.fillStyle=col;if(max)fit(x,t,max,sz,wt);else x.font=`${wt} ${sz}px ${F}`;x.letterSpacing=ls+'px';x.fillText(t,X,Y);x.letterSpacing='0px'};
   const rr=(X,Y,W,H,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()};
-  const INK='#16191c',MUT='#4f565d',YEL='#ffc400',DARK='#1d2125',M=30;
+  const INK='#14181c',MUT='#5b636b',LAB='#2f363d',YEL='#ffc400',DARK='#1b2026',LINE='#e3e5e2',SOFT='#eef0ee',EDGE='#b9bec3',M=28,FH=48;
+  const r=roleOf(w),op=r[0]==='OPERATOR';
   x.fillStyle='#fff';x.fillRect(0,0,CW,CH);
-  // 1) logo strip
-  const parties=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
-  const LH=100,slot=(CW-2*M)/Math.max(1,parties.length);
-  for(let i=0;i<parties.length;i++){const [lg,name]=parties[i],cx=CW-M-slot*i-slot/2;const im=lg?await loadUrl(fileUrl(lg)):null;
-    if(im){let h=78,wd=im.width*h/im.height;if(wd>slot-36){wd=slot-36;h=wd*im.height/im.width}x.drawImage(im,cx-wd/2,(LH-h)/2,wd,h)}
-    else T(name,cx,LH/2+10,26,'700',INK,'center','rtl',slot-30);
-    if(i){x.strokeStyle='#dcdedb';x.lineWidth=2;x.beginPath();x.moveTo(cx+slot/2,20);x.lineTo(cx+slot/2,LH-20);x.stroke()}}
-  // 2) title band + project line
-  const BH=54;x.fillStyle=DARK;x.fillRect(0,LH,CW,BH);x.fillStyle=YEL;x.fillRect(0,LH+BH,CW,5);
-  T('SAFETY PASSPORT',M,LH+38,32,'700','#fff');T('جواز السلامة',CW-M,LH+38,32,'700',YEL,'right','rtl');
-  const pn=s.projectFull||s.project||'',pid=[s.contractNo&&('Contract '+s.contractNo),s.projectId&&('ID: '+s.projectId)].filter(Boolean).join(' · ');
-  let by=LH+BH+5;
-  if(pn||pid){const PH=38;x.fillStyle='#f1f2f0';x.fillRect(0,by,CW,PH);const yy=by+27;
-    if(pid){x.font=`700 21px ${F}`;const iw=Math.min(400,x.measureText(pid).width);T(pid,M,yy,21,'700',MUT,'left','ltr',400);if(pn)T(pn,CW-M,yy,23,'700',INK,'right',AR.test(pn)?'rtl':'ltr',CW-2*M-iw-30)}
-    else T(pn,CW/2,yy,23,'700',INK,'center',AR.test(pn)?'rtl':'ltr',CW-2*M);by+=PH}
-  // 3) body: photo (left) · details (middle) · QR (right)
-  const FH=40,top=by+16,bot=CH-FH-14,img=await loadImg(w);
-  const pw=172,ph=bot-top-46,px=M,py=top;
-  x.save();rr(px,py,pw,ph,10);x.clip();x.fillStyle='#eef0f2';x.fillRect(px,py,pw,ph);
-  if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih)}
-  else T(ini(w.name),px+pw/2,py+ph/2+28,80,'700','#9aa2aa','center');
-  x.restore();rr(px,py,pw,ph,10);x.strokeStyle=DARK;x.lineWidth=3;x.stroke();
-  const r=roleOf(w),op=r[0]==='OPERATOR';rr(px,py+ph+8,pw,38,8);x.fillStyle=op?YEL:DARK;x.fill();T(r[1]+' · '+r[0],px+pw/2,py+ph+35,22,'700',op?INK:'#fff','center','ltr',pw-14);
-  // QR (smaller than before: 160 px = 1.35 cm)
-  const qs=160,qx=CW-M-qs-8,qy=top+20;
-  rr(qx-8,qy-8,qs+16,qs+16,10);x.fillStyle='#fff';x.fill();x.strokeStyle=YEL;x.lineWidth=5;x.stroke();
-  qrDraw(x,qx,qy,qs,link(w));
-  T('SCAN TO VERIFY',qx+qs/2,qy+qs+44,24,'700',INK,'center','ltr',qs+50);
-  // details
-  const tx=px+pw+28,mw=qx-8-28-tx;
-  T(w.name,tx,top+38,40,'700',INK,'left',AR.test(w.name||'')?'rtl':'ltr',mw);
-  let y=top+48;
-  if(w.nameAr&&w.nameAr!==w.name){T(w.nameAr,tx,y+26,24,'400',MUT,'left',AR.test(w.nameAr)?'rtl':'ltr',mw);y+=32}
-  x.strokeStyle='#dcdedb';x.lineWidth=2;x.beginPath();x.moveTo(tx,y+8);x.lineTo(tx+mw,y+8);x.stroke();y+=14;
-  const cells=[['Job · الوظيفة',w.job],['Employee No. · الرقم الوظيفي',w.employeeNo],['Iqama No. · رقم الإقامة',w.iqama],['Passport ID · الكود',w.code]].filter(f=>f[1]);
-  const cw2=(mw-20)/2,RH=76;
-  cells.forEach(([l,v],i)=>{const cx=tx+(i%2)*(cw2+20),cy=y+Math.floor(i/2)*RH;T(l,cx,cy+26,21,'400',MUT,'left','ltr',cw2);T(v,cx,cy+62,31,'700',INK,'left',AR.test(v)?'rtl':'ltr',cw2)});
-  y+=Math.ceil(cells.length/2)*RH+12;
-  // course count badge: "COURSES  11  دورة" (+ TUV count for operators)
-  const nc=(w.courses||[]).length,nt=(w.tov||[]).length,bh=50,bY=Math.min(y,bot-bh);
-  const parts=[['CERTS / COURSES',21,'700',MUT,'ltr'],[String(nc),34,'700',INK,'ltr'],['شهادات/دورات',21,'700',MUT,'rtl']];
-  if(nt||op)parts.push(['|',26,'400','#c9b98a','ltr'],['TUV',22,'700',MUT,'ltr'],[String(nt),34,'700',INK,'ltr']);
-  const gap=12,ws=parts.map(([t,sz,wt])=>{x.font=`${wt} ${sz}px ${F}`;return x.measureText(t).width});
-  const bw=Math.min(mw,ws.reduce((a,b)=>a+b,0)+gap*(parts.length-1)+40);
-  rr(tx,bY,bw,bh,25);x.fillStyle='#fff6d6';x.fill();x.strokeStyle=YEL;x.lineWidth=3;x.stroke();
-  let bx=tx+20;parts.forEach(([t,sz,wt,col,dir],i)=>{T(t,dir==='rtl'?bx+ws[i]:bx,bY+(sz>30?37:34),sz,wt,col,dir==='rtl'?'right':'left',dir);bx+=ws[i]+gap});
-  // 4) footer
+  // 1) logos, one row
+  const P=[[s.ownerLogo,s.owner],[s.pmcLogo,s.pmc],[s.consultantLogo,s.consultant],[s.contractorLogo,s.contractor]].filter(p=>p[0]||p[1]);
+  // blank top margin for the lanyard hole / clip, with a light punch guide
+  const TOP=74;x.setLineDash([6,5]);x.strokeStyle='#c4c8cc';x.lineWidth=2;rr(CW/2-64,26,128,26,13);x.stroke();x.setLineDash([]);
+  const LH=108,sw=(CW-24)/Math.max(1,P.length);
+  for(let i=0;i<P.length;i++){const [lg,name]=P[i],cx=CW-12-sw*i-sw/2,cy=TOP+LH/2,im=lg?await loadUrl(fileUrl(lg)):null;
+    if(im){let lh=84,lw=im.width*lh/im.height;if(lw>sw-10){lw=sw-10;lh=lw*im.height/im.width}x.drawImage(im,cx-lw/2,cy-lh/2,lw,lh)}else T(name,cx,cy+8,21,'700',INK,'center','rtl',sw-12);
+    if(i){x.strokeStyle=LINE;x.lineWidth=2;x.beginPath();x.moveTo(cx+sw/2,cy-32);x.lineTo(cx+sw/2,cy+32);x.stroke()}}
+  // 2) yellow title band + dark project band
+  let y=TOP+LH;x.fillStyle=YEL;x.fillRect(0,y,CW,64);T('SAFETY PASSPORT',M,y+43,29,'700',INK,'left','ltr',0,2);T('جواز السلامة',CW-M,y+44,29,'700',INK,'right','rtl');
+  y+=64;const pn=s.projectFull||s.project||'',pid=[s.contractNo&&('Contract '+s.contractNo),s.projectId&&('ID: '+s.projectId)].filter(Boolean).join('  ·  ');
+  x.fillStyle=DARK;x.fillRect(0,y,CW,6);y+=6;
+  if(pn||pid){const PH=(pn?34:0)+(pid?28:0)+18;x.fillStyle='#eef0f2';x.fillRect(0,y,CW,PH);let yy=y+9;if(pn){T(pn,CW/2,yy+26,22,'700',INK,'center',null,CW-2*M);yy+=34}if(pid)T(pid,CW/2,yy+22,21,'400',MUT,'center','ltr',CW-2*M);y+=PH;x.fillStyle=LINE;x.fillRect(0,y-2,CW,2)}
+  // 3) photo + identity
+  const pw=206,ph=248,px=M,py=y+24,img=await loadImg(w);
+  x.save();x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=14;x.shadowOffsetY=4;rr(px,py,pw,ph,14);x.fillStyle='#fff';x.fill();x.restore();
+  x.save();rr(px,py,pw,ph,14);x.clip();x.fillStyle='#e9ecef';x.fillRect(px,py,pw,ph);
+  if(img){const k=Math.max(pw/img.width,ph/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih)}else T(ini(w.name),px+pw/2,py+ph/2+28,80,'700','#9aa2aa','center');
+  x.restore();rr(px,py,pw,ph,14);x.strokeStyle=DARK;x.lineWidth=3;x.stroke();
+  const ix=px+pw+24,iw=CW-M-ix,words=String(w.name||'').split(/\s+/).filter(Boolean);
+  x.font=`700 32px ${F}`;let l1='',l2='';for(const wd of words){const t=(l1?l1+' ':'')+wd;if(!l2&&x.measureText(t).width<=iw)l1=t;else l2=(l2?l2+' ':'')+wd}
+  const sub=w.nameAr&&w.nameAr!==w.name?w.nameAr:'',bh=30+(l2?80:42)+(sub?32:0)+22+42+26+30+40,iy=py+Math.max(0,(ph-bh)/2);let yy=iy;
+  T('NAME · الاسم',ix,yy+22,22,'700',LAB,'left','ltr');yy+=30;
+  T(l1,ix,yy+34,32,'700',INK,'left',null,iw);if(l2){T(l2,ix,yy+72,32,'700',INK,'left',null,iw);yy+=80}else yy+=42;
+  if(sub){T(sub,ix,yy+24,22,'400',MUT,'left',null,iw);yy+=32}
+  yy+=14;x.font=`700 22px ${F}`;const rt=r[0]+'  ·  '+r[1],rw=Math.min(iw,x.measureText(rt).width+36);rr(ix,yy,rw,42,21);x.fillStyle=op?YEL:DARK;x.fill();T(rt,ix+rw/2,yy+29,22,'700',op?INK:'#fff','center','ltr',rw-20);yy+=42+26;
+  T('PASSPORT ID · الكود',ix,yy+22,22,'700',LAB,'left','ltr');T(w.code,ix,yy+60,34,'700',INK,'left','ltr',iw);
+  // 4) details: job · employee no · iqama
+  y=py+ph+24;const f=[['Job','الوظيفة',w.job],['Employee No.','الرقم الوظيفي',w.employeeNo],['Iqama No.','رقم الإقامة',w.iqama]].filter(f=>f[2]);
+  if(f.length){const dh=118,cw=(CW-2*M)/f.length;rr(M,y,CW-2*M,dh,14);x.fillStyle=SOFT;x.fill();x.strokeStyle=EDGE;x.lineWidth=2;x.stroke();
+    f.forEach(([en,ar,v],i)=>{const cx=M+cw*i+cw/2;T(en,cx,y+36,22,'700',LAB,'center','ltr',cw-14);T(ar,cx,y+63,22,'700',LAB,'center','rtl',cw-14);T(v,cx,y+104,27,'700',INK,'center',null,cw-16);if(i){x.fillStyle='#dcdfdb';x.fillRect(M+cw*i,y+20,2,dh-40)}});y+=dh}
+  // 5) certificates count + QR
+  const qs=168,by=y+Math.max(22,(CH-FH-y-qs-16-36)/2),tw=236,GX=(CW-(tw+40+qs+16))/2,qx=GX+tw+40+8,qy=by+8;
+  rr(qx-8,qy-8,qs+16,qs+16,14);x.fillStyle='#fff';x.fill();x.strokeStyle=DARK;x.lineWidth=3;x.stroke();qrDraw(x,qx,qy,qs,link(w));
+  T('SCAN TO VERIFY',qx+qs/2,qy+qs+38,21,'700',INK,'center','ltr',qs+16,1);
+  const nc=(w.courses||[]).length,nt=(w.tov||[]).length,tH=qs+16,tY=qy-8;
+  const stat=(n,en,ar,Y,H)=>{rr(GX,Y,tw,H,14);x.fillStyle=SOFT;x.fill();x.strokeStyle=EDGE;x.lineWidth=2;x.stroke();x.fillStyle=DARK;x.fillRect(GX,Y+16,6,H-32);
+    if(H>150){T(String(n),GX+tw/2+3,Y+H/2+4,64,'700',INK,'center','ltr');T(en,GX+tw/2+3,Y+H-48,22,'700',LAB,'center','ltr',tw-24);T(ar,GX+tw/2+3,Y+H-20,22,'700',LAB,'center','rtl',tw-24)}
+    else{T(String(n),GX+22,Y+H/2+16,44,'700',INK,'left','ltr');x.font=`700 44px ${F}`;const lx=GX+22+Math.max(x.measureText('00').width,x.measureText(String(n)).width)+16;T(en,lx,Y+H/2-4,21,'700',LAB,'left','ltr',GX+tw-lx-10);T(ar,lx,Y+H/2+26,21,'700',LAB,'left','rtl',GX+tw-lx-10)}};
+  if(nt||op){const hh=(tH-12)/2;stat(nc,'COURSES','شهادات ودورات',tY,hh);stat(nt,'TUV CERTS','شهادات TUV',tY+hh+12,hh)}else{const hh=(tH-12)/2;stat(nc,'COURSES','شهادات ودورات',tY+(tH-hh)/2,hh)}
+  // 6) footer
   x.fillStyle=DARK;x.fillRect(0,CH-FH,CW,FH);
-  T('Non-transferable · Report loss to HSE · غير قابل للتحويل',M,CH-12,21,'400','#d4d8dc','left','ltr',CW-260);
-  T(w.code||'',CW-M,CH-11,24,'700',YEL,'right');
+  T('Non-transferable · Report loss to HSE',M,CH-15,21,'400','#cfd3d7','left','ltr',CW-2*M-150);T(w.code||'',CW-M,CH-14,24,'700',YEL,'right','ltr');
   return c;
 }
 async function makeCert(w){
@@ -366,16 +360,16 @@ async function makeCert(w){
   save(`training-certificate-${w.code||'worker'}.pdf`,doc.output('blob'));
 }
 async function openCard(w){openModal('كارت العامل','<p>جاري تجهيز الكارت…</p>');const c=await drawCard(w);if(!ov.classList.contains('on'))return;
-  openModal('كارت العامل',`<img class="cardprev" src="${c.toDataURL('image/png')}" alt="كارت ${esc(w.name)}"><p style="font-size:14px;color:var(--mut);text-align:center">مقاس الطباعة 9 × 5 سم. الـQR يفتح صفحة العامل بشهاداته المحدّثة على أي موبايل.</p>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dp">تحميل PDF للطباعة</button><button class="btn" id="dg">تحميل صورة PNG</button></div>`);
+  openModal('كارت العامل',`<img class="cardprev" src="${c.toDataURL('image/png')}" alt="كارت ${esc(w.name)}"><p style="font-size:14px;color:var(--mut);text-align:center">مقاس الطباعة 5 × 9 سم (رأسي). الـQR يفتح صفحة العامل بشهاداته المحدّثة على أي موبايل.</p>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dp">تحميل PDF للطباعة</button><button class="btn" id="dg">تحميل صورة PNG</button></div>`);
   $('#dp').onclick=()=>makePdf([w]);$('#dg').onclick=()=>c.toBlob(b=>save(`card-${w.code||w.id}.png`,b),'image/png')}
 async function makePdf(list){
   toast('جاري تجهيز '+list.length+' كارت…');
-  const doc=new jspdf.jsPDF({unit:'mm',format:[90,50],orientation:'landscape'});
-  for(let i=0;i<list.length;i++){if(i)doc.addPage([90,50],'landscape');const c=await drawCard(list[i]);doc.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,90,50)}
+  const doc=new jspdf.jsPDF({unit:'mm',format:[50,90],orientation:'portrait'});
+  for(let i=0;i<list.length;i++){if(i)doc.addPage([50,90],'portrait');const c=await drawCard(list[i]);doc.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,50,90)}
   save(list.length===1?`card-${list[0].code||'worker'}.pdf`:'safety-passport-cards.pdf',doc.output('blob'));toast('تم تجهيز الملف');
 }
 function openCards(){const list=filtered();
-  openModal('طباعة كروت العمال',`<p>اختر العمال لطباعة كروتهم في ملف PDF واحد (كل كارت في صفحة بمقاس 9 × 5 سم).</p><div class="bar"><button class="btn sm" id="sa">تحديد الكل</button><button class="btn sm" id="sn">إلغاء التحديد</button></div><div class="rows" style="max-height:50vh;overflow:auto">${list.map(w=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px"><input type="checkbox" value="${esc(w.id)}" checked style="width:20px;height:20px"> <span>${esc(w.name)} · <span style="color:var(--mut)">${esc(w.job||'')} · <span class="ltr">${esc(w.code||'')}</span></span></span></label>`).join('')||'<div class="empty">لا يوجد عمال</div>'}</div>`,`<button class="btn pri" id="gp">إنشاء PDF</button>`);
+  openModal('طباعة كروت العمال',`<p>اختر العمال لطباعة كروتهم في ملف PDF واحد (كل كارت في صفحة بمقاس 5 × 9 سم رأسي).</p><div class="bar"><button class="btn sm" id="sa">تحديد الكل</button><button class="btn sm" id="sn">إلغاء التحديد</button></div><div class="rows" style="max-height:50vh;overflow:auto">${list.map(w=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px"><input type="checkbox" value="${esc(w.id)}" checked style="width:20px;height:20px"> <span>${esc(w.name)} · <span style="color:var(--mut)">${esc(w.job||'')} · <span class="ltr">${esc(w.code||'')}</span></span></span></label>`).join('')||'<div class="empty">لا يوجد عمال</div>'}</div>`,`<button class="btn pri" id="gp">إنشاء PDF</button>`);
   const boxes=()=>[...md.querySelectorAll('input[type=checkbox]')];$('#sa').onclick=()=>boxes().forEach(b=>b.checked=true);$('#sn').onclick=()=>boxes().forEach(b=>b.checked=false);
   $('#gp').onclick=()=>{const ids=boxes().filter(b=>b.checked).map(b=>b.value);const sel=list.filter(w=>ids.includes(w.id));if(!sel.length){toast('اختر عاملاً واحداً على الأقل');return}makePdf(sel)}}
 
