@@ -10,7 +10,7 @@ create table if not exists public.workers (
   employee_no text,
   supervisor text,
   sponsorship text,
-  type text not null default 'worker' check (type in ('worker','operator')),
+  type text not null default 'worker' constraint workers_type_check check (length(btrim(type)) between 1 and 60),
   name text not null,
   name_ar text,
   job text,
