@@ -25,8 +25,22 @@ const lgImg=(id,cls='lg')=>id?`<img class="${cls}" src="${esc(fileUrl(id))}" alt
 const projStrip=()=>{const s=S();const c=[['المشروع · Project',(s.projectFull||s.project)+(s.contractNo?' — عقد رقم '+s.contractNo:'')+(s.projectId?' — '+s.projectId:''),''],['المالك · Owner',s.owner,s.ownerLogo],['إدارة المشروع · PMC',s.pmc,s.pmcLogo],['الاستشاري · Consultant',s.consultant,s.consultantLogo],['المقاول · Contractor',s.contractor,s.contractorLogo]].filter((x,i)=>i<2||x[1]||x[2]);return `<section class="proj"><div class="wrap">${c.map(([l,v,g])=>`<div class="pc">${lgImg(g)}<div><span>${l}</span><b>${esc(v||'—')}</b></div></div>`).join('')}</div></section>`};
 let view='table';
 
-const ROLES=[[/مهندس|engineer/i,'ENGINEER','مهندس'],[/مراقب سيفتي|سلامة|safety/i,'SAFETY OFFICER','مراقب سلامة'],[/مراقب|supervisor|foreman/i,'SUPERVISOR','مراقب'],[/إداري|اداري|admin/i,'ADMIN STAFF','إداري'],[/مساح|survey/i,'SURVEYOR','مساح'],[/سائق|driver/i,'DRIVER','سائق'],[/مهني|سباك|كهربائي|technician|plumber|electrician/i,'TECHNICIAN','مهني']];
-const roleOf=w=>{if(w.type==='operator'||/مشغل|operator/i.test(w.job||''))return ['OPERATOR','مشغل معدات'];for(const [re,en,ar] of ROLES)if(re.test(w.job||''))return [en,ar];return ['WORKER','عامل']};
+/* Category (w.type): 'worker' = derive from the job title, a key below, or a custom name typed by the user ("فني لحام / Welder"). */
+const ROLES=[['engineer',/مهندس|engineer/i,'ENGINEER','مهندس'],['safety',/مراقب سيفتي|سلامة|safety/i,'SAFETY OFFICER','مراقب سلامة'],['supervisor',/مراقب|supervisor|foreman/i,'SUPERVISOR','مراقب'],['admin',/إداري|اداري|admin/i,'ADMIN STAFF','إداري'],['surveyor',/مساح|survey/i,'SURVEYOR','مساح'],['driver',/سائق|driver/i,'DRIVER','سائق'],['technician',/مهني|سباك|كهربائي|technician|plumber|electrician/i,'TECHNICIAN','مهني']];
+const ROLE_NAME={worker:['WORKER','عامل'],operator:['OPERATOR','مشغل معدات'],...Object.fromEntries(ROLES.map(([k,,en,ar])=>[k,[en,ar]]))};
+const isKey=k=>Object.hasOwn(ROLE_NAME,k);
+// 'labourer' = explicitly set to Worker although the job title suggests another category
+const catOf=w=>{const t=String(w.type||'').trim(),j=w.job||'';if(t==='labourer')return 'worker';if(t&&t!=='worker')return t;if(/مشغل|operator/i.test(j))return 'operator';const r=ROLES.find(r=>r[1].test(j));return r?r[0]:'worker'};
+const roleName=c=>{if(isKey(c))return ROLE_NAME[c];const p=c.split('/').map(x=>x.trim()).filter(Boolean),ar=p.filter(x=>/[؀-ۿ]/.test(x)).join(' / '),en=p.filter(x=>!/[؀-ۿ]/.test(x)).join(' / ');return [en.toUpperCase(),ar]};
+const roleOf=w=>roleName(catOf(w));
+const roleShort=c=>{const [en,ar]=roleName(c);return ar||en};
+// Excel text for the category; parseCat reads it back
+const typeLabel=w=>{const t=w.type||'worker';return isKey(t)?ROLE_NAME[t][0].toLowerCase().replace(/\b\w/g,x=>x.toUpperCase()):t==='labourer'?'Labourer':t};
+const catList=()=>[...Object.keys(ROLE_NAME),...[...new Set(workers.map(catOf))].filter(c=>!isKey(c)).sort((a,b)=>a.localeCompare(b,'ar'))];
+const catOptions=()=>catList().map(c=>`<option value="${esc(c)}">${esc(roleShort(c))}${c==='operator'?' (TUV)':''}</option>`).join('');
+// Typed or imported text -> stored category. Reuses a known category when the name matches.
+function parseCat(text){const t=String(text||'').replace(/\s+/g,' ').trim().slice(0,60),l=t.toLowerCase();if(!t)return '';if(l==='labourer')return 'labourer';
+  return catList().find(c=>c.toLowerCase()===l||roleName(c).some(n=>n&&n.toLowerCase()===l))||t}
 /* ---------- dates & status ---------- */
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const pd=s=>{if(!s)return null;const [y,m,d]=String(s).slice(0,10).split('-').map(Number);if(!y)return null;return new Date(y,(m||1)-1,d||1)};
@@ -76,7 +90,7 @@ function renderPassport(w,staff){
     ${w.supervisor?`<div><dt>المراقب · Supervisor</dt><dd>${esc(w.supervisor)}</dd></div>`:''}
     <div><dt>الجنسية · Nationality</dt><dd>${esc(w.nationality||'—')}</dd></div>
     <div><dt>الشركة · Company</dt><dd>${esc(w.company||s.contractor||'—')}</dd></div>
-    <div><dt>التصنيف · Category</dt><dd>${roleOf(w)[1]} · ${roleOf(w)[0].charAt(0)+roleOf(w)[0].slice(1).toLowerCase()}</dd></div>
+    <div><dt>التصنيف · Category</dt><dd>${esc([roleOf(w)[1],roleOf(w)[0].charAt(0)+roleOf(w)[0].slice(1).toLowerCase()].filter(Boolean).join(' · '))}</dd></div>
     ${w.blood?`<div><dt>فصيلة الدم · Blood group</dt><dd class="ltr">${esc(w.blood)}</dd></div>`:''}
     ${staff&&w.emergency?`<div><dt>للطوارئ · Emergency</dt><dd class="ltr">${esc(w.emergency)}</dd></div>`:''}
    </dl></div>
@@ -118,10 +132,10 @@ function route(){if(!session)return loginPage();const h=location.hash.slice(1);i
 addEventListener('hashchange',()=>{if(params.get('p'))return;closeModal();route();scrollTo(0,0)});
 
 /* ---------- dashboard ---------- */
-function filtered(){const t=q.trim().toLowerCase();return workers.filter(w=>(!fType||w.type===fType)&&(!fStat||wst(w)===fStat)&&(!fSup||w.supervisor===fSup)&&(!t||[w.name,w.nameAr,w.iqama,w.code,w.employeeNo,w.supervisor,w.job,w.company,w.nationality].join(' ').toLowerCase().includes(t))).sort((a,b)=>String(a.code||'').localeCompare(String(b.code||'')))}
+function filtered(){const t=q.trim().toLowerCase();return workers.filter(w=>(!fType||catOf(w)===fType)&&(!fStat||wst(w)===fStat)&&(!fSup||w.supervisor===fSup)&&(!t||[w.name,w.nameAr,w.iqama,w.code,w.employeeNo,w.supervisor,w.job,w.company,w.nationality].join(' ').toLowerCase().includes(t))).sort((a,b)=>String(a.code||'').localeCompare(String(b.code||'')))}
 function renderDash(){
   document.title='جواز السلامة · '+S().project;
-  const s=S(),all=workers,ops=all.filter(w=>w.type==='operator').length,stc={ok:0,warn:0,bad:0,none:0};all.forEach(w=>stc[wst(w)]++);
+  const s=S(),all=workers,ops=all.filter(w=>catOf(w)==='operator').length,wrk=all.filter(w=>catOf(w)==='worker').length,stc={ok:0,warn:0,bad:0,none:0};all.forEach(w=>stc[wst(w)]++);
   const certs=all.flatMap(items),exp=certs.filter(i=>st(i.expiry)==='bad').length,soon=certs.filter(i=>st(i.expiry)==='warn').length;const iqs=all.flatMap(iqItem),iqBad=iqs.filter(i=>st(i.expiry)==='bad').length,iqSoon=iqs.filter(i=>st(i.expiry)==='warn').length;
   const sub=[s.contractor&&('المقاول: '+s.contractor),s.consultant&&('الاستشاري: '+s.consultant),s.owner&&('المالك: '+s.owner)].filter(Boolean).join(' · ');
   app.innerHTML=`<header><div class="wrap"><div class="brand">${SHIELD}<div><h1>جواز السلامة · Safety Passport</h1><p>سجل دورات السلامة وشهادات TUV لكل عامل ومشغل · Safety training &amp; TUV certification register</p></div></div>
@@ -130,14 +144,15 @@ function renderDash(){
   <main class="wrap">
   <div class="kpis">
    <div class="kpi"><b>${all.length}</b><span>إجمالي الأفراد · Total personnel</span></div>
-   <div class="kpi"><b>${all.length-ops}</b><span>عمال · Workers</span></div>
+   <div class="kpi"><b>${wrk}</b><span>عمال · Workers</span></div>
    <div class="kpi"><b>${ops}</b><span>مشغلو معدات · Operators (TUV)</span></div>
+   <div class="kpi"><b>${all.length-ops-wrk}</b><span>مهندسون ووظائف أخرى · Engineers &amp; other roles</span></div>
    <div class="kpi ok"><b>${stc.ok}</b><span>كل شهاداتهم سارية · All certificates valid</span></div>
    <div class="kpi warn"><b>${soon}</b><span>شهادات تنتهي خلال ${esc(s.warnDays)} يوم · Expiring soon</span></div>
    <div class="kpi bad"><b>${exp}</b><span>شهادات منتهية · Expired certificates</span></div>
    <div class="kpi ${iqBad?'bad':iqSoon?'warn':''}"><b>${iqBad}</b><span>إقامات منتهية · Expired Iqamas${iqSoon?`<br>+${iqSoon} تقارب الانتهاء · expiring soon`:''}</span></div>
   </div>
-  <div class="tabs" role="tablist"><button role="tab" data-tab="list" aria-selected="${tab==='list'}">العمال والمشغلون · Workers &amp; operators</button><button role="tab" data-tab="alerts" aria-selected="${tab==='alerts'}">تنبيهات الشهادات والإقامات · Alerts (${exp+soon+iqBad+iqSoon})</button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="list" aria-selected="${tab==='list'}">كل الأفراد · All personnel</button><button role="tab" data-tab="alerts" aria-selected="${tab==='alerts'}">تنبيهات الشهادات والإقامات · Alerts (${exp+soon+iqBad+iqSoon})</button></div>
   <div id="tabc"></div></main>`;
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderDash()});
   $('#add').onclick=()=>openEditor(null);$('#cards').onclick=openCards;$('#csv').onclick=exportXlsx;if($('#set'))$('#set').onclick=openSettings;$('#imp').onclick=openImport;$('#out').onclick=()=>sb.auth.signOut();
@@ -145,10 +160,10 @@ function renderDash(){
 }
 function renderList(){
   $('#tabc').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="بحث بالاسم، رقم الإقامة، الوظيفة، الكود…" value="${esc(q)}" aria-label="بحث">
-  <select id="ft" aria-label="النوع"><option value="">كل الأنواع · All types</option><option value="worker">عامل</option><option value="operator">مشغل معدات</option></select>
+  <select id="ft" aria-label="النوع"><option value="">كل التصنيفات · All categories</option>${catOptions()}</select>
   <select id="fs" aria-label="الحالة"><option value="">كل الحالات · All statuses</option><option value="ok">ساري</option><option value="warn">ينتهي قريباً</option><option value="bad">منتهي</option><option value="none">بدون شهادات</option></select><select id="fsu" aria-label="المراقب"><option value="">كل المراقبين · All supervisors</option>${[...new Set(workers.map(w=>w.supervisor).filter(Boolean))].sort().map(x=>`<option>${esc(x)}</option>`).join('')}</select><div class="seg" role="group" aria-label="طريقة العرض"><button data-v="table" aria-pressed="${view==='table'}">جدول</button><button data-v="cards" aria-pressed="${view==='cards'}">بطاقات</button></div></div><div id="gl"></div>`;
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;renderList()});
-  $('#ft').value=fType;$('#fs').value=fStat;
+  if(fType&&!catList().includes(fType))fType='';$('#ft').value=fType;$('#fs').value=fStat;
   $('#q').oninput=e=>{q=e.target.value;drawGrid()};$('#ft').onchange=e=>{fType=e.target.value;drawGrid()};$('#fs').onchange=e=>{fStat=e.target.value;drawGrid()};$('#fsu').value=fSup;$('#fsu').onchange=e=>{fSup=e.target.value;drawGrid()};
   drawGrid();
 }
@@ -157,9 +172,9 @@ function drawGrid(){
   if(!loaded){g.innerHTML='<div class="empty">جاري تحميل العمال…</div>';return}
   if(!workers.length){g.innerHTML='<div class="empty">لا يوجد عمال بعد. اضغط «إضافة عامل» أو «استيراد Excel» لتبدأ.</div>';return}
   if(!list.length){g.innerHTML='<div class="empty">لا نتائج مطابقة للبحث.</div>';return}
-  if(view==='table'){g.innerHTML=`<div class="scroll" style="margin-bottom:40px"><table class="stack wt"><thead><tr><th>الصورة · Photo</th><th>الكود · Code</th><th>الرقم الوظيفي · Emp. No</th><th>الاسم · Name</th><th>الوظيفة · Job</th><th>رقم الإقامة · Iqama No</th><th>انتهاء الإقامة · Iqama expiry</th><th>الجنسية · Nationality</th><th>المراقب · Supervisor</th><th>التصنيف · Category</th><th>الدورات / TUV · Courses</th><th>الحالة · Status</th></tr></thead><tbody>${list.map(w=>{const s=wst(w);return `<tr data-id="${esc(w.id)}" tabindex="0"><td>${avatar(w,'av sm')}</td><td class="ltr">${esc(w.code||'')}</td><td class="ltr">${esc(w.employeeNo||'—')}</td><td><b>${esc(w.name)}</b>${w.nameAr?`<div style="color:var(--mut);font-size:13px">${esc(w.nameAr)}</div>`:''}</td><td>${esc(w.job||'—')}</td><td class="ltr">${esc(w.iqama||'—')}</td><td class="ltr">${fmt(w.iqamaExpiry)}</td><td>${esc(w.nationality||'—')}</td><td>${esc(w.supervisor||'—')}</td><td>${roleOf(w)[1]}</td><td>${(w.courses||[]).length} / ${(w.tov||[]).length}</td><td>${chip(s,s==='none'?'لا شهادات':null)}</td></tr>`}).join('')}</tbody></table></div>`;
+  if(view==='table'){g.innerHTML=`<div class="scroll" style="margin-bottom:40px"><table class="stack wt"><thead><tr><th>الصورة · Photo</th><th>الكود · Code</th><th>الرقم الوظيفي · Emp. No</th><th>الاسم · Name</th><th>الوظيفة · Job</th><th>رقم الإقامة · Iqama No</th><th>انتهاء الإقامة · Iqama expiry</th><th>الجنسية · Nationality</th><th>المراقب · Supervisor</th><th>التصنيف · Category</th><th>الدورات / TUV · Courses</th><th>الحالة · Status</th></tr></thead><tbody>${list.map(w=>{const s=wst(w);return `<tr data-id="${esc(w.id)}" tabindex="0"><td>${avatar(w,'av sm')}</td><td class="ltr">${esc(w.code||'')}</td><td class="ltr">${esc(w.employeeNo||'—')}</td><td><b>${esc(w.name)}</b>${w.nameAr?`<div style="color:var(--mut);font-size:13px">${esc(w.nameAr)}</div>`:''}</td><td>${esc(w.job||'—')}</td><td class="ltr">${esc(w.iqama||'—')}</td><td class="ltr">${fmt(w.iqamaExpiry)}</td><td>${esc(w.nationality||'—')}</td><td>${esc(w.supervisor||'—')}</td><td>${esc(roleShort(catOf(w)))}</td><td>${(w.courses||[]).length} / ${(w.tov||[]).length}</td><td>${chip(s,s==='none'?'لا شهادات':null)}</td></tr>`}).join('')}</tbody></table></div>`;
     g.querySelectorAll('tr[data-id]').forEach(r=>{const o=()=>go('w-'+r.dataset.id);r.onclick=o;r.onkeydown=e=>{if(e.key==='Enter')o()}});return}
-  g.innerHTML=`<div class="grid">${list.map(w=>{const s=wst(w);return `<button class="w" data-id="${esc(w.id)}">${avatar(w)}<h3>${esc(w.name)}</h3><div class="m">${esc(w.job||'—')} · <span class="ltr">${esc(w.code||'')}</span></div><div class="chips">${w.type==='operator'?'<span class="chip op">مشغل · TUV '+(w.tov||[]).length+'</span>':`<span class="chip">${roleOf(w)[1]}</span>`}<span class="chip">${(w.courses||[]).length} دورة</span>${chip(s,s==='none'?'لا شهادات':null)}</div></button>`}).join('')}</div>`;
+  g.innerHTML=`<div class="grid">${list.map(w=>{const s=wst(w);return `<button class="w" data-id="${esc(w.id)}">${avatar(w)}<h3>${esc(w.name)}</h3><div class="m">${esc(w.job||'—')} · <span class="ltr">${esc(w.code||'')}</span></div><div class="chips">${w.type==='operator'?'<span class="chip op">مشغل · TUV '+(w.tov||[]).length+'</span>':`<span class="chip">${esc(roleShort(catOf(w)))}</span>`}<span class="chip">${(w.courses||[]).length} دورة</span>${chip(s,s==='none'?'لا شهادات':null)}</div></button>`}).join('')}</div>`;
   g.querySelectorAll('.w').forEach(b=>b.onclick=()=>go('w-'+b.dataset.id));
 }
 function renderAlerts(){
@@ -183,14 +198,15 @@ function openEditor(w){
   const fld=(k,l,t='text',x='')=>`<label${x}>${l}<input type="${t}" name="${k}" value="${esc(draft[k])}"></label>`;
   openModal(w?'تعديل بيانات العامل':'إضافة عامل جديد',`<form id="ef" class="f" autocomplete="off">
    <div class="ph-up"><div id="phv">${avatar(draft)}</div><div><label class="btn sm" style="cursor:pointer">رفع صورة العامل<input type="file" id="phf" accept="image/*" hidden></label><p style="margin:6px 0 0;font-size:13px;color:var(--mut)">صورة شخصية بخلفية واضحة. سيتم ضغطها تلقائياً.</p></div></div>
-   <label>التصنيف<select name="type"><option value="worker">عامل</option><option value="operator">مشغل معدات (TUV)</option></select></label>
+   <label>التصنيف<select name="type">${catOptions()}<option value="+">+ إضافة وظيفة أخرى…</option></select></label>
+   <label id="tnl" hidden>اسم الوظيفة الجديدة *<input name="typeNew" maxlength="60" placeholder="مثال: فني لحام / Welder"></label>
    ${fld('code','كود الجواز')}${fld('employeeNo','الرقم الوظيفي')}${fld('name','الاسم *')}${fld('nameAr','الاسم بلغة أخرى')}${fld('job','الوظيفة *')}${fld('iqama','رقم الإقامة / الهوية *')}${fld('iqamaExpiry','انتهاء الإقامة','date')}${fld('nationality','الجنسية')}${fld('company','الشركة / مقاول الباطن')}${fld('supervisor','المراقب المسؤول')}${fld('sponsorship','الكفالة')}${fld('blood','فصيلة الدم')}${fld('emergency','رقم الطوارئ (داخلي)','tel')}
    <label class="full">ملاحظات داخلية (لا تظهر للاستشاري)<textarea name="notes" rows="2">${esc(draft.notes)}</textarea></label>
    <div style="grid-column:1/-1"><h3 style="margin:10px 0 8px;color:var(--ink)">دورات السلامة</h3><div class="rows" id="rc">${draft.courses.map(rowC).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" id="ac">+ إضافة دورة</button><button type="button" class="btn sm" id="ab">+ محاضرات السلامة TBT (${BASIC.length})</button></div></div>
    <div style="grid-column:1/-1"><h3 style="margin:10px 0 8px;color:var(--ink)">شهادات TUV (للمشغلين)</h3><div class="rows" id="rt">${draft.tov.map(rowT).join('')}</div><button type="button" class="btn sm" id="at" style="margin-top:8px">+ إضافة شهادة TUV</button></div>
    <datalist id="dlc">${COURSES.map(c=>`<option value="${esc(c)}" label="${esc(BASIC_AR[c]||'')}">`).join('')}</datalist><datalist id="dle">${EQUIP.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   </form>`,`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="sv">حفظ</button><button class="btn" id="cn">إلغاء</button></div>${w&&isAdmin?'<button class="btn del" id="dw">حذف العامل</button>':''}`);
-  const f=$('#ef');f.type.value=draft.type||'worker';
+  const f=$('#ef');f.type.value=catOf(draft);f.type.onchange=()=>{const n=f.type.value==='+';$('#tnl').hidden=!n;if(n)f.typeNew.focus()};
   $('#ac').onclick=()=>$('#rc').insertAdjacentHTML('beforeend',rowC());
   $('#ab').onclick=()=>{const have=new Set([...$('#rc').querySelectorAll('[data-f=title]')].map(i=>i.value.trim().toLowerCase()));const t=new Date(),iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;BASIC.filter(c=>!have.has(c.toLowerCase())).forEach(c=>$('#rc').insertAdjacentHTML('beforeend',rowC({title:c,cat:'Toolbox Talk (TBT)',provider:'HSE Dept.',issue:iso})));toast('تمت إضافة محاضرات السلامة TBT. عدّل التواريخ إذا لزم.')};
   $('#at').onclick=()=>$('#rt').insertAdjacentHTML('beforeend',rowT());
@@ -237,12 +253,15 @@ async function saveWorker(){
   const f=$('#ef');f.querySelectorAll('select:disabled').forEach(x=>x.disabled=false);const d={...draft};['type','code','employeeNo','name','nameAr','job','iqama','iqamaExpiry','nationality','company','supervisor','sponsorship','blood','emergency','notes'].forEach(k=>d[k]=f[k].value.trim());
   const rows=k=>[...f.querySelectorAll(`.row[data-k="${k}"]`)].map(r=>{const o={};r.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(o=>Object.values(o).some(Boolean));
   d.courses=rows('c');d.tov=rows('t');
+  if(d.type==='+'){d.type=parseCat(f.typeNew.value);if(!d.type){toast('اكتب اسم الوظيفة الجديدة');f.typeNew.focus();return}}
+  // keep the stored value when the category was not changed, so add-only users can still save
+  if(d.type===catOf(draft))d.type=draft.type||'worker';else if(d.type==='worker'&&catOf(d)!=='worker')d.type='labourer';
   if(!d.name||!d.job||!d.iqama){toast('الاسم والوظيفة ورقم الإقامة مطلوبة');return}
   if(workers.some(w=>w.iqama===d.iqama&&w.id!==d.id)){toast('رقم الإقامة مسجل لعامل آخر');return}
   const b=$('#sv');b.disabled=true;b.textContent='جاري الحفظ…';
   const row=toRow(d);
   const res=d.id?await sb.from('workers').update(row).eq('id',d.id).select().single():await sb.from('workers').insert(row).select().single();
-  if(res.error){b.disabled=false;b.textContent='حفظ';toast(/add-only|مقفول/i.test(res.error.message)?'غير مسموح بتعديل أو حذف بيانات موجودة، الإضافة فقط · Add only':'تعذر الحفظ: '+res.error.message);return}
+  if(res.error){b.disabled=false;b.textContent='حفظ';toast(/add-only|مقفول/i.test(res.error.message)?'غير مسموح بتعديل أو حذف بيانات موجودة، الإضافة فقط · Add only':/workers_type_check/.test(res.error.message)?'قاعدة البيانات لا تقبل التصنيف الجديد بعد: شغّل ملف categories.sql':'تعذر الحفظ: '+res.error.message);return}
   const nw=fromRow(res.data),i=workers.findIndex(x=>x.id===nw.id);i>=0?workers[i]=nw:workers.push(nw);
   closeModal();toast('تم الحفظ');go('w-'+nw.id);
 }
@@ -307,7 +326,7 @@ async function drawCard(w){
   T('NAME · الاسم',ix,yy+22,22,'700',LAB,'left','ltr');yy+=30;
   T(l1,ix,yy+34,32,'700',INK,'left',null,iw);if(l2){T(l2,ix,yy+72,32,'700',INK,'left',null,iw);yy+=80}else yy+=42;
   if(sub){T(sub,ix,yy+24,22,'400',MUT,'left',null,iw);yy+=32}
-  yy+=14;x.font=`700 22px ${F}`;const rt=r[0]+'  ·  '+r[1],rw=Math.min(iw,x.measureText(rt).width+36);rr(ix,yy,rw,42,21);x.fillStyle=op?YEL:DARK;x.fill();T(rt,ix+rw/2,yy+29,22,'700',op?INK:'#fff','center','ltr',rw-20);yy+=42+26;
+  yy+=14;x.font=`700 22px ${F}`;const rt=r.filter(Boolean).join('  ·  '),rw=Math.min(iw,x.measureText(rt).width+36);rr(ix,yy,rw,42,21);x.fillStyle=op?YEL:DARK;x.fill();T(rt,ix+rw/2,yy+29,22,'700',op?INK:'#fff','center','ltr',rw-20);yy+=42+26;
   T('PASSPORT ID · الكود',ix,yy+22,22,'700',LAB,'left','ltr');T(w.code,ix,yy+60,34,'700',INK,'left','ltr',iw);
   // 4) details: job · employee no · iqama
   y=py+ph+24;const f=[['Job','الوظيفة',w.job],['Employee No.','الرقم الوظيفي',w.employeeNo],['Iqama No.','رقم الإقامة',w.iqama]].filter(f=>f[2]);
@@ -379,7 +398,7 @@ const CH_=['Iqama','Course','Provider','Cert No','Issue','Expiry'];
 const TH=['Iqama','Equipment','Authority','Cert No','Issue','Expiry'];
 function book(list){
   const wb=XLSX.utils.book_new();
-  const ws=[WH,...list.map(w=>[w.code,w.employeeNo,w.supervisor,w.name,w.nameAr,w.type==='operator'?'Operator':'Worker',w.job,w.iqama,w.iqamaExpiry,w.nationality,w.company,w.blood,w.emergency,w.notes])];
+  const ws=[WH,...list.map(w=>[w.code,w.employeeNo,w.supervisor,w.name,w.nameAr,typeLabel(w),w.job,w.iqama,w.iqamaExpiry,w.nationality,w.company,w.blood,w.emergency,w.notes])];
   const cs=[CH_,...list.flatMap(w=>(w.courses||[]).map(c=>[w.iqama,c.title,c.provider,c.certNo,c.issue,c.expiry]))];
   const ts=[TH,...list.flatMap(w=>(w.tov||[]).map(c=>[w.iqama,c.equipment,c.authority,c.certNo,c.issue,c.expiry]))];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws),'Workers');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cs),'Courses');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ts),'TUV');
@@ -423,7 +442,7 @@ function mergeAdmin(w,p){
   let courses=[...(d.courses||[])];
   if(p.basic){const bt=new Set(p.basic.map(x=>x.title.toLowerCase()));const keep=courses.filter(c=>!bt.has(String(c.title||'').toLowerCase()));const old=new Map(courses.map(c=>[String(c.title||'').toLowerCase(),c]));courses=[...p.basic.map(c=>({...old.get(c.title.toLowerCase()),...c,provider:(old.get(c.title.toLowerCase())||{}).provider||c.provider,file:(old.get(c.title.toLowerCase())||{}).file||''})),...keep]}
   if(p.other){const bt=new Set((p.basicTitles||BASIC).map(x=>x.toLowerCase()));courses=[...courses.filter(c=>bt.has(String(c.title||'').toLowerCase())),...p.other]}
-  d.courses=courses;if(p.tov){d.tov=p.tov;if(p.tov.length)d.type='operator'}
+  d.courses=courses;if(p.tov){d.tov=p.tov;if(p.tov.length&&(!d.type||d.type==='worker'))d.type='operator'}
   if(!d.type)d.type=/مشغل|operator/i.test(d.job||'')?'operator':'worker';
   return d;
 }
@@ -444,9 +463,9 @@ async function runImport(){
     const W=sh('Workers')||sh('البيانات')||XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
     for(const r of W){const iq=norm(pick(r,'Iqama','رقم الإقامة','رقم الاقامة','Iqama No'));const name=norm(pick(r,'Name','الاسم'));if(!iq||!name)continue;
       let w=byIq.get(iq);if(!w){w={code:'',courses:[],tov:[],type:'worker'};byIq.set(iq,w);added++}
-      const t=norm(pick(r,'Type','التصنيف')).toLowerCase();
+      const t=norm(pick(r,'Type','التصنيف'));
       Object.assign(w,{iqama:iq,name,nameAr:norm(pick(r,'Arabic Name','الاسم بالعربية'))||w.nameAr||'',job:norm(pick(r,'Job','الوظيفة','المهنة'))||w.job||'',iqamaExpiry:cellDate(pick(r,'Iqama Expiry','انتهاء الإقامة','تاريخ انتهاء الاقامة'))||w.iqamaExpiry||'',nationality:norm(pick(r,'Nationality','الجنسية'))||w.nationality||'',company:norm(pick(r,'Company','الشركة'))||w.company||'',blood:norm(pick(r,'Blood','فصيلة الدم'))||w.blood||'',emergency:norm(pick(r,'Emergency','الطوارئ'))||w.emergency||'',notes:norm(pick(r,'Notes','ملاحظات'))||w.notes||''});
-      if(t)w.type=/oper|مشغل/.test(t)?'operator':'worker';
+      if(t)w.type=/^oper|مشغل/.test(t.toLowerCase())?'operator':parseCat(t);
       {const e=norm(pick(r,'Employee No','الرقم الوظيفي'));if(e)w.employeeNo=e;const sv=norm(pick(r,'Supervisor','المراقب المسئول','المراقب المسؤول','المراقب'));if(sv)w.supervisor=sv;const sp=norm(pick(r,'Sponsorship','الكفالة'));if(sp)w.sponsorship=sp}
       const code=norm(pick(r,'Code','الكود'));if(code&&!workers.some(x=>x.code===code&&x.iqama!==iq)&&![...byIq.values()].some(x=>x!==w&&x.code===code))w.code=code;touched.add(iq)}
     const sub=(n,k,f)=>{const R=sh(n);if(!R)return;const seen=new Set();for(const r of R){const iq=norm(pick(r,'Iqama','رقم الإقامة'));const w=byIq.get(iq);if(!w)continue;if(!seen.has(iq)){w[k]=[];seen.add(iq)}w[k].push(f(r));touched.add(iq)}};
